@@ -1,0 +1,3017 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <!-- 🛡️ App 內建瀏覽器防護：Google OAuth 禁止在 WebView 登入（403 disallowed_useragent） -->
+    <!-- LINE → 自動帶 openExternalBrowser=1 跳系統預設瀏覽器 -->
+    <!-- FB/IG/Messenger/微信/Kakao → Android 自動用 intent:// 叫出 Chrome 開本頁（只試一次），並顯示引導與「用 Chrome 開啟」按鈕；iPhone 只能顯示引導 -->
+    <script>
+        (function () {
+            var ua = navigator.userAgent || "";
+            var isLine = /\bLine\//i.test(ua);
+            var isOtherInApp = /FBAN|FBAV|FB_IAB|Instagram|Messenger|MicroMessenger|KAKAOTALK/i.test(ua);
+            var isAndroid = /Android/i.test(ua);
+
+            if (isLine && location.search.indexOf("openExternalBrowser=1") === -1) {
+                // LINE 官方參數：自動改用外部瀏覽器重開本頁（保留原有 query 與 hash）
+                var sep = location.search ? "&" : "?";
+                location.replace(location.href.split("#")[0] + sep + "openExternalBrowser=1" + location.hash);
+                return;
+            }
+            if (!isOtherInApp && !isLine) return;
+
+            // Android：用 intent:// 指定 Chrome 開啟本頁（保留 query 與 hash）。
+            // 沒裝 Chrome 時改回內建瀏覽器開「帶 iabEscape=1 的本頁」，不再重試，避免無限跳轉。
+            var chromeIntent = "";
+            if (isAndroid) {
+                var fallback = location.href.split("#")[0]
+                    + (location.search ? "&" : "?") + "iabEscape=1" + location.hash;
+                chromeIntent = "intent://" + location.host + location.pathname + location.search + location.hash
+                    + "#Intent;scheme=" + location.protocol.replace(":", "")
+                    + ";package=com.android.chrome"
+                    + ";S.browser_fallback_url=" + encodeURIComponent(fallback) + ";end";
+            }
+            var autoJump = false;
+            if (chromeIntent) {
+                autoJump = location.search.indexOf("iabEscape=1") === -1;
+                try { autoJump = autoJump && sessionStorage.getItem("iabEscapeTried") !== "1"; } catch (e) { }
+            }
+
+            // 自動跳轉沒生效（舊版 App、沒裝 Chrome、iPhone）→ 顯示全版引導，避免使用者白撞 Google 封鎖
+            document.addEventListener("DOMContentLoaded", function () {
+                var d = document.createElement("div");
+                d.id = "inapp-browser-guide";
+                d.style.cssText = "position:fixed;inset:0;z-index:99999;background:#0f172a;color:#fff;display:flex;align-items:center;justify-content:center;padding:24px;font-family:system-ui,'Microsoft JhengHei',sans-serif;";
+                var chromeBtn = chromeIntent
+                    ? '<a id="inapp-open-chrome" href="' + chromeIntent.replace(/"/g, "&quot;") + '" style="display:block;margin:22px 0 4px;padding:14px 18px;border-radius:999px;background:#22c55e;color:#052e16;font-size:17px;font-weight:800;text-decoration:none;">用 Chrome 開啟</a>'
+                        + '<p style="font-size:13px;color:#94a3b8;margin:8px 0 18px;">按了沒反應，再照下面的方法</p>'
+                    : "";
+                d.innerHTML = '<div style="max-width:420px;width:100%;box-sizing:border-box;text-align:center;background:#1e293b;border-radius:16px;padding:32px 26px;">'
+                    + '<div style="font-size:52px;">🌐</div>'
+                    + '<h4 style="font-weight:800;margin:14px 0 10px;">請改用瀏覽器開啟</h4>'
+                    + '<p style="font-size:15px;line-height:1.8;color:#cbd5e1;margin:0;">您目前在 <b style="color:#fbbf24;">App 內建瀏覽器</b>（LINE／FB 等）中開啟本頁，Google 基於安全政策<b>禁止在此環境登入</b>。</p>'
+                    + chromeBtn
+                    + '<p style="font-size:15px;line-height:1.8;color:#cbd5e1;margin:' + (chromeIntent ? "0" : "14px 0 0") + ';">請點右上／右下角「<b>⋯</b>」→ 選「<b style="color:#4ade80;">用預設瀏覽器開啟</b>」。<br><br>💡 也可以把本站「加入主畫面」，之後從桌面圖示開啟最穩定。</p>'
+                    + '</div>';
+                document.body.appendChild(d);
+                // 先把引導畫出來再自動叫 Chrome：就算跳轉被 App 擋下，畫面也不會停在空白
+                if (autoJump) {
+                    try { sessionStorage.setItem("iabEscapeTried", "1"); } catch (e) { }
+                    setTimeout(function () { location.href = chromeIntent; }, 300);
+                }
+            });
+        })();
+    </script>
+  <title>吉林國小調代課系統</title>
+  <meta name="description" content="臺北市中山區吉林國民小學線上調代課系統：教師查課表、找人代課、節次調課、教學組出單與兼代課鐘點結算一站完成。">
+
+  <!-- favicon / app icon（相對路徑，子路徑部署也正確） -->
+  <meta name="theme-color" content="#2563eb">
+  <link rel="icon" href="favicon.ico" sizes="any">
+  <link rel="icon" type="image/svg+xml" href="favicon.svg">
+  <link rel="apple-touch-icon" href="apple-touch-icon.png">
+  <link rel="manifest" href="manifest.webmanifest">
+
+  <!-- Open Graph / FB / LINE（og:image 需絕對網址） -->
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://cagoooo.github.io/smes-substitute/">
+  <meta property="og:title" content="吉林國小線上調代課系統">
+  <meta property="og:description" content="教師查課表、找人代課、節次調課、教學組出單與兼代課鐘點結算一站完成。">
+  <meta property="og:image" content="https://cagoooo.github.io/smes-substitute/og-preview.png?v=2026.12.08-1">
+  <meta property="og:image:secure_url" content="https://cagoooo.github.io/smes-substitute/og-preview.png?v=2026.12.08-1">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:type" content="image/png">
+  <meta property="og:image:alt" content="吉林國小線上調代課系統">
+  <meta property="og:locale" content="zh_TW">
+  <meta property="og:site_name" content="吉林國小調代課系統">
+
+  <!-- Twitter Card -->
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="吉林國小線上調代課系統">
+  <meta name="twitter:description" content="教師查課表、找人代課、節次調課、教學組出單與兼代課鐘點結算一站完成。">
+  <meta name="og-preview.png?v=2026.12.08-1">
+
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+  <!-- 搜尋選單 CSS -->
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/choices.js/public/assets/styles/choices.min.css" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.5/font/bootstrap-icons.css">
+  <style>
+    :root { --in-color: #dcfce7; --out-color: #e9ecef; --elastic-color: #f0fdf4; }
+    body { background-color: #f0f2f5; font-family: "Microsoft JhengHei", sans-serif; overflow-x: hidden; font-size: 16px; }
+    .navbar { background: #212529; box-shadow: 0 2px 4px rgba(0,0,0,0.1); }
+    .user-tag { font-size: 14px; background: rgba(255,255,255,0.1); padding: 5px 12px; border-radius: 20px; color: #fff; }
+    
+    /* 步驟引導樣式 */
+    .step-label { font-size: 14px; font-weight: bold; color: #0d6efd; margin-bottom: 5px; display: block; }
+    .top-instruction { font-size: 15px; color: #666; font-weight: bold; animation: pulse 2s infinite; }
+    @keyframes pulse { 0% { opacity: 1; } 50% { opacity: 0.5; } 100% { opacity: 1; } }
+
+    /* 課表佈局 */
+    .table-fixed { table-layout: fixed; width: 100%; border-collapse: collapse; background: white; }
+    /* 🎯 降低課表高度 (85px -> 60px)，字體大小不變 */
+    .teacher-mini-cell { font-size: 14px; border: 1px solid #dee2e6; height: 60px !important; text-align: center; vertical-align: middle !important; position: relative; line-height: 1.1; padding: 2px !important; }
+    /* 🎯 節次垂直置中 */
+    .period-header { background: #343a40; color: white; width: 45px; font-weight: bold; text-align: center; vertical-align: middle !important; }
+    
+    /* 🎯 縮減中間與右側清單的列高 (減少 padding) */
+    .side-list-card .table td, .side-list-card .table th { padding: 4px 8px !important; vertical-align: middle !important; }
+    .day-header { background: #495057; color: white; font-weight: bold; height: 45px; text-align: center; vertical-align: middle !important; font-size: 15px; }
+    
+    .sub-line { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: 12px; color: #666; margin-bottom: 2px; }
+    .cls-line { font-size: 16px; font-weight: 900; color: #000; }
+    
+    /* 狀態顏色 */
+    .cell-out { background-color: var(--out-color) !important; color: #6c757d; }
+    .cell-in { background-color: var(--in-color) !important; color: #15803d; }
+    .cell-elastic { background-color: var(--elastic-color) !important; border: 2px solid #22c55e !important; }
+    .cell-selected { background-color: #fff3cd !important; border: 3px solid #ffc107 !important; z-index: 10; box-shadow: 0 0 10px rgba(255,193,7,0.5); }
+
+    .side-list-card { max-height: calc(100vh - 280px); overflow-y: auto; background: #fff; border: 1px solid #ddd; border-radius: 4px; }
+    .list-header { color: white; font-size: 15px; padding: 10px 15px; font-weight: bold; border-radius: 4px 4px 0 0; }
+    
+    /* 模式切換按鈕強化 */
+    .btn-mode-toggle { width: 50%; font-weight: bold; border-radius: 0; padding: 10px; border: 1px solid #198754; }
+    .btn-mode-toggle.active { background-color: #198754 !important; color: white !important; }
+    .btn-mode-toggle:not(.active) { background-color: white; color: #198754; }
+
+    .loading-overlay { position: fixed; top:0; left:0; width:100%; height:100%; background:rgba(255,255,255,0.9); display:none; align-items:center; justify-content:center; z-index:9999; }
+    .attr-tag { position: absolute; top: 1px; right: 2px; font-size: 9px; padding: 1px 3px; border-radius: 3px; font-weight: bold; z-index: 5; }
+    .tag-red { background: #ef4444; color: white; }
+    .tag-green { background: #22c55e; color: white; }
+    .tag-blue { background: #3b82f6; color: white; }
+     .tag-gray { background: #64748b; color: white; } /* 🎯 新增：深灰色標籤供調出使用 */
+    .match-filter { background: #f8f9fa; border-bottom: 1px solid #ddd; padding: 10px; }
+    .choices__inner { background-color: #fff; min-height: 45px; border-radius: 5px; }
+    /* 🎯 修正：教師搜尋下拉選單需疊在下方媒合卡片之上 */
+    .choices { position: relative; }
+    .choices.is-open { z-index: 1100; }
+    .choices__list--dropdown, .choices__list[aria-expanded] { z-index: 1100; background-color: #fff; }
+    .opacity-50 { opacity: 0.5; }
+
+    /* 📊 管理儀表板 */
+    #dash-pane{ --dash-accent:#2563eb; --dash-sim:#7c3aed; --dash-ok:#16a34a; }
+    .dash-tiles{ display:grid; grid-template-columns:repeat(4,1fr); gap:10px; margin-bottom:16px; }
+    @media(max-width:600px){ .dash-tiles{ grid-template-columns:repeat(2,1fr); } }
+    .dash-tile{ background:#f8fafc; border:1px solid #e5e7eb; border-radius:12px; padding:12px 14px; text-align:center; }
+    .dash-tile .dt-n{ font-size:22px; font-weight:800; color:#1e293b; line-height:1.1; font-variant-numeric:tabular-nums; }
+    .dash-tile .dt-l{ font-size:12px; color:#64748b; margin-top:4px; }
+    .dash-grid{ display:grid; grid-template-columns:1fr 1fr; gap:14px; }
+    @media(max-width:700px){ .dash-grid{ grid-template-columns:1fr; } }
+    .dash-card{ background:#fff; border:1px solid #e5e7eb; border-radius:12px; padding:14px 16px; }
+    .dash-card:first-child{ grid-column:1 / -1; }
+    .dash-h{ font-weight:800; font-size:14px; color:#334155; margin-bottom:12px; }
+    .dash-row{ margin-bottom:9px; }
+    .dash-row-t{ display:flex; justify-content:space-between; font-size:13px; margin-bottom:3px; }
+    .dash-row-v{ font-weight:700; color:#1e293b; font-variant-numeric:tabular-nums; }
+    .dash-track{ height:8px; background:#eef2f7; border-radius:99px; overflow:hidden; }
+    .dash-fill{ height:100%; border-radius:99px; transition:width .4s ease; }
+    .dash-note{ margin-top:10px; font-size:12px; color:#64748b; border-top:1px dashed #e5e7eb; padding-top:9px; }
+    @media (prefers-reduced-motion:reduce){ .dash-fill{ transition:none; } }
+
+    /* 課表可橫向捲動，避免窄螢幕擠壓 */
+    .grid-scroll { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+    .grid-scroll .table-fixed { min-width: 460px; }
+
+    /* 📱 手機 / 小平板（直向）*/
+    @media (max-width: 768px) {
+      body { font-size: 15px; }
+      .navbar-brand.h1 { font-size: 1.05rem; }
+      .navbar .user-tag { font-size: 12px; padding: 4px 9px; }
+      /* 頂部控制列各欄間距 */
+      .row.align-items-center > [class^="col-"] { margin-bottom: 8px; }
+      /* 三欄改為堆疊後，卡片清單不要用 vh 計算高度（會變負值），改自然高度上限 */
+      .side-list-card { max-height: 56vh !important; }
+      /* 課表格子略縮，換行更好讀 */
+      .teacher-mini-cell { height: 54px !important; font-size: 13px; }
+      .cls-line { font-size: 15px; }
+      /* 對比 Modal 的雙欄改上下堆疊 */
+      #compareModal .modal-body .row.gx-3 > .col-6 { width: 100%; margin-bottom: 12px; }
+      /* 提交列的備註 + 按鈕在小螢幕改直向 */
+      #submitActionArea .d-flex { flex-direction: column; align-items: stretch; }
+      #submitActionArea .btn { white-space: normal !important; }
+    }
+
+    /* 📱 超窄手機（≤400px）*/
+    @media (max-width: 400px) {
+      .navbar-brand .text-info { display: none; } /* 隱藏「加入手機桌面教學」連結避免換行溢出 */
+      .teacher-mini-cell { font-size: 12px; }
+    }
+  </style>
+</head>
+<body class="p-0">
+
+  <div id="loading" class="loading-overlay"><div class="spinner-border text-primary me-2"></div><div id="loadMsg" class="fw-bold">正在讀取...</div></div>
+
+  <style>
+    /* 🔑 登入頁：桌機左右雙欄（左介紹、右登入），手機登入卡在上 */
+    .login-stage{position:fixed;inset:0;z-index:9000;overflow-y:auto;flex-direction:column;align-items:center;
+      background:radial-gradient(1200px 600px at 10% 0%,#e0ecff 0%,transparent 60%),radial-gradient(900px 500px at 100% 100%,#f3e8ff 0%,transparent 55%),#f1f5f9;
+      font-family:system-ui,-apple-system,"Segoe UI","Microsoft JhengHei",sans-serif;color:#1e293b}
+    .login-shell{flex:1 0 auto;width:min(1360px,100%);padding:clamp(24px,5vh,72px) clamp(16px,4vw,56px) 24px;display:grid;gap:clamp(24px,4vw,72px);align-items:center;grid-template-columns:1fr}
+    @media (min-width:1000px){.login-shell{grid-template-columns:minmax(0,1.15fr) minmax(400px,.85fr)}}
+    @media (max-width:999.98px){.login-intro{order:2}.login-shell #loginCard{order:1;justify-self:center}}
+    .login-eyebrow{display:inline-flex;align-items:center;gap:8px;font-weight:800;font-size:clamp(14px,1.1vw,17px);color:#2563eb;background:#fff;border:1px solid #dbe5f5;padding:6px 14px;border-radius:99px;margin:0 0 18px}
+    .login-h1{font-size:clamp(34px,4.2vw,64px);font-weight:900;line-height:1.12;letter-spacing:-.01em;margin:0 0 16px}
+    .login-h1 span{background:linear-gradient(135deg,#2563eb,#7c3aed);-webkit-background-clip:text;background-clip:text;color:transparent}
+    .login-lede{font-size:clamp(17px,1.45vw,22px);line-height:1.7;color:#475569;margin:0 0 26px;max-width:36em}
+    .login-feats{display:grid;gap:14px;grid-template-columns:repeat(auto-fill,minmax(min(100%,250px),1fr));margin:0 0 22px;padding:0;list-style:none}
+    .login-feats li{background:#fff;border:1px solid #e2e8f0;border-radius:16px;padding:16px 18px;box-shadow:0 1px 2px rgba(15,23,42,.04),0 10px 24px -16px rgba(15,23,42,.25);display:grid;grid-template-columns:auto 1fr;gap:12px;align-items:start}
+    .login-feats .fi{font-size:clamp(26px,2vw,32px);line-height:1}
+    .login-feats b{display:block;font-size:clamp(16px,1.2vw,19px);color:#0f172a;margin-bottom:3px}
+    .login-feats span{font-size:clamp(14.5px,1.05vw,16.5px);color:#64748b;line-height:1.6}
+    .login-other{display:flex;flex-wrap:wrap;align-items:center;gap:12px 14px;background:#fff;border:1.5px dashed #c7d7f2;border-radius:16px;padding:16px 18px}
+    .login-other p{margin:0;flex:1 1 260px;font-size:clamp(15px,1.1vw,17px);color:#334155;line-height:1.6}
+    .login-other p b{color:#0f172a}
+    .login-btn{display:inline-flex;align-items:center;gap:8px;font-weight:800;font-size:clamp(15px,1.1vw,17px);border-radius:12px;padding:11px 18px;text-decoration:none;cursor:pointer;border:none;transition:transform .15s,box-shadow .15s,filter .15s}
+    .login-btn:hover{transform:translateY(-1px)}
+    .login-btn--primary{color:#fff;background:linear-gradient(135deg,#3b82f6,#2563eb);box-shadow:0 4px 0 #1d4ed8}
+    .login-btn--primary:hover{color:#fff;filter:brightness(1.05)}
+    .login-shell #loginCard{background:#fff;padding:clamp(32px,3.4vw,52px) clamp(24px,3vw,48px);border-radius:22px;
+      box-shadow:0 2px 4px rgba(15,23,42,.04),0 30px 60px -28px rgba(30,64,175,.45);text-align:center;width:min(480px,100%);border:3px solid transparent;transition:border-color .3s ease}
+    .login-shell #loginIcon{font-size:clamp(56px,4.6vw,72px);line-height:1.1}
+    .login-shell #loginTitle{font-size:clamp(24px,2vw,32px);font-weight:900;color:#1e293b;margin:12px 0 8px}
+    .login-shell #loginDesc{font-size:clamp(16px,1.2vw,18.5px);color:#64748b;margin:0 0 6px}
+    .login-shell #gisButton{margin:22px 0 14px !important;min-height:44px}
+    .login-shell #loginNote{font-size:clamp(14px,1vw,15.5px) !important;color:#64748b}
+    .login-shell #loginError{font-size:15px}
+    .login-stage > .site-credit{position:static !important;padding:14px 16px 22px;font-size:14px}
+    .login-stage .contact-dock{position:fixed !important}
+  </style>
+  <!-- 🔑 Google 登入疊層 -->
+  <div id="loginOverlay" class="login-stage" style="display:flex;">
+    <div class="login-shell">
+    <section class="login-intro" aria-label="系統介紹">
+      <p class="login-eyebrow">🏫 臺北市中山區吉林國民小學</p>
+      <h1 class="login-h1">線上<span>調代課系統</span></h1>
+      <p class="login-lede">老師自己找代課、組長一鍵出單、月底自動算鐘點費——請假調課不用再拿著紙單到處跑。</p>
+      <ul class="login-feats">
+        <li><span class="fi">🔍</span><div><b>智慧找代課</b><span>同班、同科優先，自動避開當天滿堂、本月已代很多次的老師</span></div></li>
+        <li><span class="fi">🗓️</span><div><b>預告請假自己找</b><span>選日期列出當天每節課，逐節挑代課老師送出邀請</span></div></li>
+        <li><span class="fi">💬</span><div><b>邀請即時通知</b><span>Email＋Google Chat 卡片，手機一鍵「同意／有困難」</span></div></li>
+        <li><span class="fi">💰</span><div><b>月結鐘點費</b><span>選月份一鍵產出應領總表、對帳表與逐筆明細 Excel</span></div></li>
+      </ul>
+      <div class="login-other">
+        <p><b>他校老師也想用？</b>操作手冊不用登入就能看，歡迎參考流程、改良成自己學校的版本；想導入請按右下角「聯絡阿凱老師」。</p>
+        <a class="login-btn login-btn--primary" href="guide.html?v=2026.12.08-1" target="_blank" rel="noopener">📘 查看組長操作手冊</a>
+      </div>
+    </section>
+    <div id="loginCard">
+      <div id="loginIcon">📅</div>
+      <h2 id="loginTitle">吉林國小調代課系統</h2>
+      <p id="loginDesc">請使用學校提供的 Google 帳號（@mail2.smes.tyc.edu.tw）登入</p>
+      <div id="gisButton" class="d-flex justify-content-center my-3"></div>
+      <div id="loginError" class="text-danger small fw-bold" style="display:none;"></div>
+      <p id="loginNote" class="mt-3 mb-0">若無法進入，請聯繫教學組確認您在授權名單內。</p>
+    </div>
+    </div>
+    <footer class="site-credit" style="position:absolute; bottom:0; left:0; right:0; border:0; background:transparent;">
+      Made with <span class="site-credit__heart" aria-label="愛心">❤️</span> by
+      <a
+        href="https://cagoooo.github.io/Akai/"
+        target="_blank"
+        rel="noopener noreferrer"
+        class="site-credit__author"
+      >阿凱老師</a>
+      <span class="site-credit__origin">｜原創：<a href="https://docs.google.com/spreadsheets/d/15xY1bGLeNaMg_t4GOjeDNje_R2goZI5uMKVMHnofFOA/copy" target="_blank" rel="noopener noreferrer" class="site-credit__author">新北市中和高中教學組 詩穎老師 線上調代課系統</a></span>
+    </footer>
+
+    <!-- 💬 聯絡阿凱老師／回饋（僅登入頁顯示，給他校老師洽談導入） -->
+    <div id="contactDock" class="contact-dock">
+      <div id="contactPanel" class="contact-panel" role="dialog" aria-labelledby="contactPanelTitle" aria-hidden="true">
+        <button type="button" class="contact-panel__close" onclick="toggleContactPanel(false)" aria-label="關閉">✕</button>
+        <div class="contact-panel__head">
+          <div class="contact-panel__emoji">👋</div>
+          <div>
+            <div id="contactPanelTitle" class="contact-panel__title">與阿凱老師聯絡</div>
+            <div class="contact-panel__sub">合作洽談・使用回饋・功能許願</div>
+          </div>
+        </div>
+        <div class="contact-panel__notice">
+          <b>🏫 他校／外縣市老師也想使用嗎？</b><br>
+          本系統目前<b>僅開放吉林國小校內 Google 帳號</b>登入。若貴校也想導入線上調代課系統，歡迎留言給阿凱老師，一起洽談協助建置的方式！
+        </div>
+        <div class="contact-panel__tip">
+          📝 留言時請附上：<b>縣市＋學校名稱</b>、<b>您的稱呼與聯絡 Email</b>、<b>想解決的需求</b>，方便阿凱老師回覆您。
+        </div>
+        <a class="contact-panel__btn contact-panel__btn--primary" href="https://cagoooo.github.io/Akai/wish/" target="_blank" rel="noopener noreferrer">✨ 前往許願池留言／回饋</a>
+        <a class="contact-panel__btn contact-panel__btn--ghost" href="https://cagoooo.github.io/Akai/" target="_blank" rel="noopener noreferrer">👨‍🏫 阿凱老師教育科技創新專區</a>
+      </div>
+      <button type="button" id="contactFab" class="contact-fab" onclick="toggleContactPanel()" aria-expanded="false" aria-controls="contactPanel">
+        <span class="contact-fab__icon">💬</span><span class="contact-fab__text">聯絡阿凱老師</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- 📨 信件確認模式卡片 -->
+  <div id="confirmOverlay" style="position:fixed; inset:0; background:#f1f5f9; z-index:8500; display:none; align-items:center; justify-content:center;">
+    <div id="confirmCard" class="card shadow-lg" style="max-width:440px; width:92%; border:3px solid transparent; border-radius:16px; transition:border-color 0.3s ease;">
+      <div class="card-body p-4 text-center" id="confirmBody"></div>
+    </div>
+  </div>
+
+  <nav class="navbar navbar-dark p-2">
+    <div class="container-fluid">
+      <span class="navbar-brand h1 mb-0">📅 吉林國小調代課系統
+        <a href="#" class="text-info ms-2" style="font-size: 17px; text-decoration: none; cursor: pointer;" data-bs-toggle="modal" data-bs-target="#installHelpModal">
+    (📱加入手機桌面教學)
+  </a>
+        </span><div class="d-flex align-items-center gap-2">
+        <div id="userBadge" class="user-tag">身分驗證中...</div>
+        <a href="guide.html?v=2026.12.08-1" target="_blank" rel="noopener" class="btn btn-sm btn-outline-light fw-bold" style="font-size:13px; padding:3px 14px; border-radius:20px;" title="組長操作手冊">📘 操作手冊</a>
+        <button id="adminConsoleBtn" onclick="openAdminConsole()" class="btn btn-sm btn-info text-white fw-bold" style="display:none; font-size:13px; padding:3px 14px; border-radius:20px;">⚙️ 系統管理</button>
+        <button id="logoutBtn" onclick="logout()" class="btn btn-sm btn-outline-light" style="display:none; font-size:13px; padding:3px 14px; border-radius:20px;">登出</button>
+      </div></div>
+  </nav>
+
+  <!-- 🎭 管理員模擬教師登入橫幅 -->
+  <div id="simBanner" style="display:none; background:linear-gradient(135deg,#7c3aed,#4f46e5); color:#fff; padding:8px 16px; font-size:14px; box-shadow:0 2px 8px rgba(0,0,0,0.15);">
+    <div class="d-flex align-items-center justify-content-between flex-wrap gap-2">
+      <span>🎭 <b>模擬檢視中</b>：你正以 <b id="simName">—</b> 的身分預覽此系統畫面（僅供檢視，送出操作仍以你的管理員帳號為準）。</span>
+      <button onclick="exitSimulation()" class="btn btn-sm btn-light fw-bold py-1 px-3" style="border-radius:20px; font-size:12.5px; color:#4f46e5;">↩️ 退出模擬</button>
+    </div>
+  </div>
+
+  <!-- 📱 PWA 自訂桌面安裝橫幅 (P1-3) -->
+  <div id="pwa-install-banner" class="alert alert-primary alert-dismissible fade show m-3 shadow-sm" role="alert" style="display: none; border-radius: 12px; font-size: 14px; border: 0; background: linear-gradient(135deg, #eff6ff, #dbeafe); color: #1e3a8a;">
+    <div class="d-flex align-items-center justify-content-between flex-wrap gap-2">
+      <span>📱 <b>將調代課系統加到手機/電腦桌面</b>，下次點選即可像獨立 App 一樣快速啟動與操作！</span>
+      <div class="d-flex gap-2">
+        <button onclick="triggerPwaInstall()" class="btn btn-sm btn-primary fw-bold py-1 px-3" style="border-radius:20px; font-size:12.5px; background:#2563eb; border:0;">立即加到桌面</button>
+        <button type="button" class="btn-close position-static p-1" onclick="closePwaBanner()" aria-label="Close"></button>
+      </div>
+    </div>
+  </div>
+
+  <div class="container-fluid mt-2 px-3">
+    <!-- 頂部控制列 -->
+    <div class="row align-items-center bg-white p-3 mb-2 shadow-sm rounded mx-1">
+      <div class="col-md-4">
+        <label class="step-label">1. 請選擇欲調代課之週次</label>
+        <select id="weekSelector" class="form-select" onchange="loadWeeklySchedule()"></select>
+      </div>
+      <div class="col-md-5">
+        <label class="small fw-bold text-muted mb-1">👤 查詢教師</label>
+        <div id="navGroup" class="d-flex w-100">
+          <button class="btn btn-outline-secondary" id="btnPrevT" onclick="navTeacher(-1)">◀</button>
+          <div class="flex-grow-1 mx-1"><select id="tSelector" onchange="loadWeeklySchedule()"></select></div>
+          <button class="btn btn-outline-secondary" id="btnNextT" onclick="navTeacher(1)">▶</button>
+        </div>
+      </div>
+      <div class="col-md-3 text-end pt-2">
+        <button class="btn btn-sm btn-warning fw-bold mb-1" onclick="openLeavePlanner()" title="預告某天請假，逐節自己找代課">🗓️ 我要預告請假</button>
+        <span class="top-instruction text-primary d-block" id="step2-hint">2. 點擊欲調代課之該節課程</span>
+      </div>
+    </div>
+
+    <!-- 主內容區 5:4:3 -->
+    <div id="resultArea" class="row gx-3" style="display:none;">
+      <!-- 左：課表 (5) -->
+      <div class="col-md-5">
+        <div class="card shadow-sm border-0">
+          <div class="card-header bg-dark text-white d-flex justify-content-between align-items-center p-2">
+            <span id="vFullTName" class="fw-bold"></span>
+            <span id="vFullTProfile" class="small text-warning"></span>
+          </div>
+          <div class="card-body p-1">
+            <div class="grid-scroll">
+              <table class="table table-bordered table-fixed m-0"><thead id="gridHeader"></thead><tbody id="tFullGrid"></tbody></table>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 中：媒合建議 (4) -->
+      <div class="col-md-4">
+        <div class="card shadow-sm border-0">
+          <div class="list-header bg-success">
+            📋 媒合建議名單 (<span id="refClassName">---</span>)
+          </div>
+          
+          <div id="step3-area" class="p-3 text-center border-bottom bg-light">
+             <div class="step-label mb-2">3. 請選擇媒合模式：代課 或 調課</div>
+             <div class="btn-group w-100 shadow-sm">
+                <button class="btn btn-mode-toggle active" id="mode-sub" onclick="changeMatchMode('sub')">🔍 找人代課</button>
+                <button class="btn btn-mode-toggle" id="mode-swap" onclick="changeMatchMode('swap')">🔄 節次調課</button>
+             </div>
+          </div>
+
+          <div class="match-filter">
+             <div id="targetTimeLabel" class="small fw-bold text-dark mb-2">💡 尚未選取節次</div>
+             <div id="swapWeekArea" class="d-none align-items-center bg-primary-subtle p-2 rounded">
+                <label class="small fw-bold me-2 text-primary">欲調課至週次：</label>
+                <select id="swapWeekSelector" class="form-select form-select-sm w-auto" onchange="showSubstituteSuggestions()"></select>
+             </div>
+          </div>
+
+          <div class="side-list-card" style="max-height: calc(100vh - 420px);">
+            <table class="table table-hover m-0">
+              <thead class="table-light small"><tr><th style="width:15%">時間</th><th style="width:35%">教師</th><th style="width:30%">課程</th><th style="width:20%">操作</th></tr></thead>
+              <tbody id="swapReferenceList">
+                <tr><td colspan="4" class="text-center p-5 text-muted">💡 請選取左側課表</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- 右：異動摘要 (3) -->
+      <div class="col-md-3">
+        <div class="card shadow-sm border-0">
+          <div class="list-header bg-primary d-flex align-items-center justify-content-between">
+            <span>📅 調代課異動摘要</span>
+            <button class="btn btn-xs btn-light fw-bold" style="font-size:11px; padding:2px 8px; border-radius:6px;" onclick="exportCurrentMonthDocs()">📥 匯出當月 DOCX</button>
+          </div>
+          <div id="personalSummary" class="px-3 py-2 small" style="background:#f8fafc; border-bottom:1px solid #e5e7eb;"></div>
+          <div class="side-list-card">
+            <table class="table table-sm table-hover m-0">
+              <thead class="table-light small">
+                <tr><th style="width:20%">狀態</th><th style="width:55%">日期/內容</th><th style="width:25%">單號</th></tr>
+              </thead>
+              <tbody id="personalChangeList">
+                <tr><td colspan="3" class="text-center p-4 text-muted small">無異動紀錄</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 對比 Modal -->
+  <div class="modal fade" id="compareModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-xl modal-dialog-centered">
+      <div class="modal-content shadow-lg">
+        <div class="modal-header bg-primary text-white p-2"><h5 class="modal-title">📉 調代課模擬對照表</h5><button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button></div>
+        <div class="modal-body p-3">
+          <div class="row gx-3 mb-3">
+            <div class="col-6 text-center"><div id="tAName" class="fw-bold border-bottom pb-1 mb-2"></div><table class="table table-bordered table-fixed m-0"><tbody id="tAGridMini"></tbody></table></div>
+            <div class="col-6 text-center"><div id="tBName" class="fw-bold border-bottom pb-1 mb-2"></div><table class="table table-bordered table-fixed m-0"><tbody id="tBGridMini"></tbody></table></div>
+          </div>
+          <div class="card bg-light border-0"><div class="card-body p-3">
+            <div class="row g-3 align-items-end">
+              <div class="col-md-3"><label class="fw-bold small mb-1">原因：</label><select id="adjReason" class="form-select form-select-sm">
+                <!-- 🎯 新增預設空選項，並設為 disabled 讓它只能當提示 -->  <option value="" selected disabled>請選擇假別...</option>
+                <option value="公假">公假</option><option value="事假">事假</option><option value="病假">病假</option><option value="家庭照護假">家庭照護假</option><option value="身心調適假">身心調適假</option><option value="喪假">喪假</option><option value="公務">公務</option><option value="補休">補休</option><option value="其他">其他</option><option value="休假">休假</option><option value="生理假">生理假</option><option value="婚假">婚假</option><option value="產前假">產前假</option><option value="分娩假">分娩假</option><option value="陪產假">陪產假</option><option value="居隔在家">居隔在家</option><option value="防疫隔離假">防疫隔離假</option><option value="自主防疫假">自主防疫假</option><option value="停止上班登記">停止上班登記</option>
+              </select></div>
+              <div class="col-md-3" id="feeArea"><label class="fw-bold small text-success mb-1">鐘點費（可改）：</label><select id="adjFee" class="form-select form-select-sm"></select></div>
+              <div class="col-md-3" id="dateBArea" style="display:none;"><label class="fw-bold small text-primary mb-1">對象日期(B)：</label><input type="text" id="adjDateBDisplay" class="form-control form-select-sm bg-white fw-bold text-primary" readonly></div>
+              <div class="col-md-4" id="submitActionArea"> <!-- 將欄位稍微調寬至 col-md-4 避免按鈕換行 -->
+  <label class="fw-bold small mb-1">操作：</label>
+  <div class="d-flex gap-2"> <!-- 使用 d-flex 並加上 gap-2 產生明顯間距 -->
+    <input type="text" id="adjNote" class="form-control form-control-sm" placeholder="備註" style="flex: 1;">
+    <button class="btn btn-success btn-sm" id="btnExecute" style="white-space: nowrap;" onclick="executeSubmit()">
+      提交申請，寄信通知對方教師
+    </button>
+  </div>
+</div>
+            </div>
+          </div></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 手機加入桌面說明 Modal -->
+<div class="modal fade" id="installHelpModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content">
+      <div class="modal-header bg-info text-white">
+        <h5 class="modal-title">📱 將網頁加入手機桌面</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <div class="modal-body">
+        <div class="mb-4">
+          <h6 class="fw-bold text-primary">🍎 Safari 瀏覽器</h6>
+          <ol>
+            <li>點擊下方的「分享」圖示 (方框加向上箭頭 <i class="bi bi-share"></i>)。</li>
+            <li>向上滑動選單，找到並點擊<strong>「加入主畫面」</strong>。</li>
+            <li>點擊右上角的「新增」即可完成。</li>
+          </ol>
+        </div>
+        <hr>
+        <div>
+          <h6 class="fw-bold text-success">🤖 Chrome 瀏覽器</h6>
+          <ol>
+            <li>點擊右上角的「三個點」選單圖示 (<i class="bi bi-three-dots-vertical"></i>)。</li>
+            <li>點擊<strong>「加入主畫面」</strong>或<strong>「安裝應用程式」</strong>。</li>
+            <li>在彈出的視窗中點擊「新增」即可完成。</li>
+          </ol>
+        </div>
+        <div class="mt-3 p-2 bg-light rounded small text-muted">
+          💡 完成後，桌面上會出現「吉林國小調代課系統」的圖示，下次點擊即可快速開啟！
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+  <footer class="site-credit no-print">
+    Made with <span class="site-credit__heart" aria-label="愛心">❤️</span> by
+    <a
+      href="https://cagoooo.github.io/Akai/"
+      target="_blank"
+      rel="noopener noreferrer"
+      class="site-credit__author"
+    >阿凱老師</a>
+    <span class="site-credit__origin">｜原創：<a href="https://docs.google.com/spreadsheets/d/15xY1bGLeNaMg_t4GOjeDNje_R2goZI5uMKVMHnofFOA/copy" target="_blank" rel="noopener noreferrer" class="site-credit__author">新北市中和高中教學組 詩穎老師 線上調代課系統</a></span>
+  </footer>
+  <style>
+    /* 💬 登入頁右下角：聯絡阿凱老師／回饋 */
+    .contact-dock { position: absolute; right: 20px; bottom: 64px; z-index: 2; display: flex; flex-direction: column; align-items: flex-end; gap: 12px; font-family: system-ui, -apple-system, "Microsoft JhengHei", sans-serif; }
+    .contact-fab { display: inline-flex; align-items: center; gap: 8px; border: none; cursor: pointer; padding: 12px 18px; border-radius: 999px; color: #fff; font-weight: 700; font-size: 15px; background: linear-gradient(135deg, #f59e0b, #ea580c); box-shadow: 0 10px 24px -8px rgba(234, 88, 12, .6); transition: transform .2s ease, box-shadow .2s ease; animation: contactFabIn .5s ease .6s both; }
+    .contact-fab:hover { transform: translateY(-2px); box-shadow: 0 14px 28px -8px rgba(234, 88, 12, .7); }
+    .contact-fab:focus-visible { outline: 3px solid #fdba74; outline-offset: 3px; }
+    .contact-fab__icon { font-size: 18px; line-height: 1; }
+    .contact-panel { width: min(340px, calc(100vw - 32px)); background: #fff; border-radius: 16px; padding: 18px 18px 16px; box-shadow: 0 20px 40px -12px rgba(15, 23, 42, .35); border: 1px solid #fde2c4; position: relative; text-align: left; color: #334155; font-size: 14px; line-height: 1.65;
+      opacity: 0; visibility: hidden; transform: translateY(10px) scale(.97); transform-origin: bottom right; transition: opacity .22s ease, transform .22s ease, visibility .22s; }
+    .contact-dock.open .contact-panel { opacity: 1; visibility: visible; transform: none; }
+    /* 收合時看不見的面板仍佔位置，手機上會蓋住左邊按鈕 → 外框不吃點擊，只有按鈕與展開的面板可點 */
+    .contact-dock { pointer-events: none; }
+    .contact-fab, .contact-dock.open .contact-panel { pointer-events: auto; }
+    .contact-panel__close { position: absolute; top: 8px; right: 10px; border: none; background: transparent; color: #94a3b8; font-size: 16px; cursor: pointer; padding: 4px 6px; border-radius: 8px; }
+    .contact-panel__close:hover { background: #f1f5f9; color: #475569; }
+    .contact-panel__head { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; padding-right: 20px; }
+    .contact-panel__emoji { font-size: 30px; line-height: 1; }
+    .contact-panel__title { font-weight: 800; font-size: 17px; color: #1e293b; }
+    .contact-panel__sub { font-size: 12.5px; color: #94a3b8; }
+    .contact-panel__notice { background: #fff7ed; border-left: 4px solid #f59e0b; border-radius: 10px; padding: 10px 12px; margin-bottom: 10px; }
+    .contact-panel__tip { font-size: 13px; color: #64748b; margin-bottom: 12px; }
+    .contact-panel__btn { display: block; text-align: center; text-decoration: none; font-weight: 700; border-radius: 12px; padding: 10px 12px; margin-top: 8px; transition: filter .15s ease, background .15s ease; }
+    .contact-panel__btn--primary { color: #fff; background: linear-gradient(135deg, #f59e0b, #ea580c); }
+    .contact-panel__btn--primary:hover { color: #fff; filter: brightness(1.06); }
+    .contact-panel__btn--ghost { color: #c2410c; background: #fff; border: 1.5px solid #fdba74; }
+    .contact-panel__btn--ghost:hover { color: #9a3412; background: #fff7ed; }
+    @keyframes contactFabIn { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: none; } }
+    @media (max-width: 576px) {
+      .contact-dock { right: 14px; bottom: 84px; }
+      .contact-fab { padding: 11px 15px; font-size: 14px; }
+    }
+    @media (prefers-reduced-motion: reduce) { .contact-fab, .contact-panel { animation: none; transition: none; } }
+
+    .site-credit {
+      text-align: center;
+      padding: 24px 16px;
+      font-size: 13px;
+      color: rgba(0, 0, 0, 0.55);
+      font-family: system-ui, -apple-system, sans-serif;
+    }
+    .site-credit__heart {
+      display: inline-block;
+      margin: 0 2px;
+      filter: saturate(1.1);
+    }
+    .site-credit__author {
+      color: inherit;
+      text-decoration: none;
+      border-bottom: 1px dotted currentColor;
+      padding-bottom: 1px;
+      transition: color .2s, border-color .2s;
+    }
+    .site-credit__author:hover {
+      color: #c63;
+      border-bottom-color: #c63;
+    }
+    .site-credit__origin { color: rgba(0,0,0,0.35); }
+    @media print { .no-print { display: none; } }
+  </style>
+
+  <!-- ⚙️ 系統管理控制台 Modal (P1-1 & P1-2) -->
+  <div class="modal fade" id="adminConsoleModal" tabindex="-1" aria-labelledby="adminConsoleModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-lg">
+      <div class="modal-content" style="border-radius: 16px; border: 0; box-shadow: 0 10px 30px rgba(0,0,0,0.15);">
+        <div class="modal-header bg-dark text-white" style="border-top-left-radius: 16px; border-top-right-radius: 16px;">
+          <h5 class="modal-title fw-bold" id="adminConsoleModalLabel">⚙️ 調代課系統管理控制台</h5>
+          <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+        </div>
+        <div class="modal-body p-4">
+          <!-- 頁籤導覽 -->
+          <ul class="nav nav-tabs mb-3" id="adminTabs" role="tablist">
+            <li class="nav-item" role="presentation">
+              <button class="nav-link active fw-bold text-secondary" id="dash-tab" data-bs-toggle="tab" data-bs-target="#dash-pane" type="button" role="tab" aria-controls="dash-pane" aria-selected="true">📊 管理儀表板</button>
+            </li>
+            <li class="nav-item" role="presentation">
+              <button class="nav-link fw-bold text-secondary" id="email-tab" data-bs-toggle="tab" data-bs-target="#email-pane" type="button" role="tab" aria-controls="email-pane" aria-selected="false">🔑 教師 Email 授權名單</button>
+            </li>
+            <li class="nav-item" role="presentation">
+              <button class="nav-link fw-bold text-secondary" id="settle-tab" data-bs-toggle="tab" data-bs-target="#settle-pane" type="button" role="tab" aria-controls="settle-pane" aria-selected="false">💰 兼代課鐘點月結算</button>
+            </li>
+            <li class="nav-item" role="presentation">
+              <button class="nav-link fw-bold text-secondary" id="import-tab" data-bs-toggle="tab" data-bs-target="#import-pane" type="button" role="tab" aria-controls="import-pane" aria-selected="false">📥 課表匯入</button>
+            </li>
+          </ul>
+          
+          <div class="tab-content" id="adminTabContent">
+            <!-- 📊 分頁：管理儀表板 -->
+            <div class="tab-pane fade show active" id="dash-pane" role="tabpanel" aria-labelledby="dash-tab">
+              <div class="d-flex align-items-center justify-content-between flex-wrap gap-2 mb-3">
+                <div class="btn-group btn-group-sm" role="group" aria-label="區間">
+                  <button type="button" id="dashRangeMonth" class="btn btn-primary" onclick="setDashRange('month')">本月</button>
+                  <button type="button" id="dashRangeAll" class="btn btn-outline-primary" onclick="setDashRange('all')">本學期累計</button>
+                </div>
+                <div class="d-flex align-items-center gap-2">
+                  <span class="text-muted small" id="dashRangeLabel"></span>
+                  <button type="button" class="btn btn-sm btn-success fw-bold" style="background:#16a34a;border:0;" onclick="exportFairnessCsv()">📥 匯出公平度 CSV</button>
+                </div>
+              </div>
+              <div id="dashBody"><div class="text-center text-muted py-5"><div class="spinner-border spinner-border-sm text-primary me-2"></div>統計中…</div></div>
+            </div>
+
+            <!-- 🔑 分頁 1：教師 Email 授權名單 -->
+            <div class="tab-pane fade" id="email-pane" role="tabpanel" aria-labelledby="email-tab">
+              <div id="emailCheckAlert" class="mb-3" style="display:none;"></div>
+              <div class="card p-3 mb-3 bg-light border-0" style="border-radius: 10px;">
+                <h6 class="fw-bold text-secondary mb-2">➕ 新增 / 編輯教師授權</h6>
+                <form id="adminEmailForm" onsubmit="event.preventDefault(); addOrUpdateUser();">
+                  <div class="row g-2 align-items-end">
+                    <div class="col-md-3">
+                      <label class="small fw-bold text-muted mb-1">姓名</label>
+                      <input type="text" id="adminUserName" class="form-control form-control-sm" required placeholder="如：張老師">
+                    </div>
+                    <div class="col-md-4">
+                      <label class="small fw-bold text-muted mb-1">學校 Email (Google 帳號)</label>
+                      <input type="email" id="adminUserEmail" class="form-control form-control-sm" required placeholder="name@mail2.smes.tyc.edu.tw">
+                    </div>
+                    <div class="col-md-3">
+                      <label class="small fw-bold text-muted mb-1">身分權限</label>
+                      <select id="adminUserRole" class="form-select form-select-sm">
+                        <option value="教師">教師 (僅查看/送出自己的單)</option>
+                        <option value="行政">行政 (可切換查詢他人單與出單)</option>
+                        <option value="管理員">管理員 (擁有完整設定與行政權限)</option>
+                      </select>
+                    </div>
+                    <div class="col-md-2">
+                      <button type="submit" class="btn btn-sm btn-primary w-100 fw-bold" style="background:#2563eb; border:0;">💾 儲存</button>
+                    </div>
+                  </div>
+                </form>
+              </div>
+              
+              <div class="table-responsive" style="max-height: 380px; overflow-y: auto; border: 1px solid #e2e8f0; border-radius: 8px;">
+                <table class="table table-sm table-striped table-hover align-middle mb-0" style="font-size:13.5px;">
+                  <thead class="table-dark sticky-top">
+                    <tr>
+                      <th class="ps-3">姓名</th>
+                      <th>Email 信箱</th>
+                      <th>身分角色</th>
+                      <th class="text-center" style="width: 180px;">操作</th>
+                    </tr>
+                  </thead>
+                  <tbody id="adminEmailTableBody">
+                    <tr>
+                      <td colspan="4" class="text-center text-muted py-4">
+                        <div class="spinner-border spinner-border-sm text-primary me-2"></div>讀取中...
+                      </td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+            
+            <!-- 💰 分頁 2：兼代課鐘點月結算 -->
+            <div class="tab-pane fade" id="settle-pane" role="tabpanel" aria-labelledby="settle-tab">
+              <div class="p-3 bg-light rounded mb-3" style="border-radius: 10px;">
+                <div class="row align-items-center g-3">
+                  <div class="col-md-7">
+                    <label class="small fw-bold text-secondary mb-1">📅 選擇結算月份</label>
+                    <div class="input-group input-group-sm">
+                      <select id="settleMonthSelect" class="form-select" style="max-width: 240px;"></select>
+                      <button onclick="previewSettlement()" class="btn btn-dark fw-bold">🔍 預覽結算</button>
+                    </div>
+                  </div>
+                  <div class="col-md-5 text-md-end text-start">
+                    <button onclick="downloadSettlementExcel()" id="btnDownloadExcel" class="btn btn-success btn-sm fw-bold" style="display:none; background:#16a34a; border:0;">
+                      📥 下載 兼代課結算 Excel
+                    </button>
+                  </div>
+                </div>
+              </div>
+              
+              <div id="settlePreviewArea" class="border rounded p-3 bg-white" style="display:none; max-height: 380px; overflow-y: auto; font-size:13px; border-radius: 8px;">
+                <!-- 預覽資料渲染處 -->
+              </div>
+              <div id="settleEmptyArea" class="text-center text-muted py-5 border rounded bg-white" style="border-radius: 8px;">
+                請點選上方「預覽結算」以查詢代課節數與金額統計
+              </div>
+            </div>
+
+            <!-- 📥 分頁 3：課表匯入（前端一鍵上傳 PDF） -->
+            <div class="tab-pane fade" id="import-pane" role="tabpanel" aria-labelledby="import-tab">
+              <div class="alert alert-warning py-2 px-3 small mb-3" style="border-radius:10px;">
+                ⚠️ 上傳學校排課系統匯出的<b>各年級「班級課表」PDF</b>（可一次多選一～六年級）。系統會解析後<b>重建</b>「排課資料庫」與「教師課表」；<b>寫入前會自動備份</b>舊表成「_備份_日期時間」分頁，可還原。本土語文為跨班分組不對應單一老師。
+              </div>
+              <div class="card p-3 mb-3 bg-light border-0" style="border-radius:10px;">
+                <div class="row g-2 align-items-end">
+                  <div class="col-md-8">
+                    <label class="small fw-bold text-muted mb-1">選擇課表 PDF（可多選）</label>
+                    <input type="file" id="importPdfInput" class="form-control form-control-sm" accept="application/pdf" multiple onchange="onImportFilesChosen()">
+                  </div>
+                  <div class="col-md-4">
+                    <button id="btnParsePdf" onclick="parseImportPdfs()" class="btn btn-sm btn-primary w-100 fw-bold" style="background:#2563eb;border:0;" disabled>🔍 解析並預覽</button>
+                  </div>
+                </div>
+              </div>
+              <div id="importStatus" class="small text-muted mb-2"></div>
+              <div id="importPreviewArea" class="border rounded p-3 bg-white mb-3" style="display:none; max-height:320px; overflow-y:auto; font-size:13px; border-radius:8px;"></div>
+              <div class="text-end">
+                <button id="btnConfirmImport" onclick="confirmImportSchedule()" class="btn btn-success fw-bold" style="display:none; background:#16a34a;border:0;">✅ 確認匯入（覆蓋現有課表）</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 🗓️ P1-F 預告請假 Modal -->
+  <div class="modal fade" id="leavePlannerModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+      <div class="modal-content" style="border-radius:16px;border:0;">
+        <div class="modal-header bg-warning" style="border-top-left-radius:16px;border-top-right-radius:16px;">
+          <h5 class="modal-title fw-bold">🗓️ 預告請假 · 逐節找代課</h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+        </div>
+        <div class="modal-body p-4">
+          <div class="mb-3">
+            <label class="small fw-bold text-muted mb-1">選擇請假日期</label>
+            <select id="leaveDateSelect" class="form-select" onchange="onLeaveDateChange()"></select>
+          </div>
+          <div id="leaveClassList" class="text-muted small">請先選擇日期，系統會列出您當天的課，逐節找代課。</div>
+          <div class="alert alert-light border mt-3 mb-0 small text-muted" style="border-radius:10px;">
+            💡 點某一節的「找代課」→ 會帶您到媒合名單挑代課老師、送出邀請（對方會收到 Email 與 Google Chat 通知）。假日不會出現在清單。
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/choices.js/public/assets/scripts/choices.min.js"></script>
+  <!-- 📥 pdf.js：管理員一鍵上傳課表 PDF 前端解析用（與後端 ScheduleImport 同款邏輯） -->
+  <script src="https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.min.js"></script>
+  <script>if(window.pdfjsLib)pdfjsLib.GlobalWorkerOptions.workerSrc='https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.worker.min.js';</script>
+  
+  <script src="https://accounts.google.com/gsi/client" async defer onload="initGis()"></script>
+  <script>
+    // --- 0. 系統設定 ---
+    const API_URL = "TODO_REPLACE_WITH_GAS_EXEC_URL";
+    const OAUTH_CLIENT_ID = "TODO_REPLACE_WITH_OAUTH_CLIENT_ID";
+    let ID_TOKEN = null;
+
+     // 📨 檢查是否有信件確認參數，並動態變更登入畫面提示
+     (function checkConfirmMode() {
+       const params = new URLSearchParams(location.search);
+       if (params.get("action") && params.get("serial") && params.get("token")) {
+         const action = params.get("action");
+         const serial = params.get("serial");
+         const isAccept = action === "accept";
+         
+         // 確保 DOM 載入後執行
+         document.addEventListener("DOMContentLoaded", () => {
+           const cardEl = document.getElementById("loginCard");
+           const iconEl = document.getElementById("loginIcon");
+           const titleEl = document.getElementById("loginTitle");
+           const descEl = document.getElementById("loginDesc");
+           const noteEl = document.getElementById("loginNote");
+           
+           if (cardEl) {
+             cardEl.style.borderColor = isAccept ? "#22c55e" : "#ef4444";
+           }
+           if (iconEl) iconEl.innerText = isAccept ? "🟢" : "🔴";
+           if (titleEl) {
+             titleEl.innerHTML = isAccept 
+               ? `<span style="color:#16a34a;">調代課確認：同意申請</span>` 
+               : `<span style="color:#dc2626;">調代課確認：拒絕申請</span>`;
+           }
+           if (descEl) {
+             const badgeClass = isAccept ? "bg-success" : "bg-danger";
+             const badgeText = isAccept ? "同意" : "拒絕";
+             descEl.innerHTML = `您已在信件中選擇了 <span class="badge ${badgeClass} text-white px-2 py-1 fs-6" style="font-size: 14px;">${badgeText}</span> 此申請。<br>請點選下方藍色按鈕登入，以進行單據 <b>${serial}</b> 的最終確認。`;
+           }
+           if (noteEl) {
+             noteEl.className = isAccept 
+               ? "alert alert-success mt-3 py-2 px-3 small text-start" 
+               : "alert alert-danger mt-3 py-2 px-3 small text-start";
+             noteEl.style.fontSize = "13px";
+             noteEl.innerHTML = isAccept
+               ? `<b>🟢 您正準備同意此調代課：</b><br>系統將驗證您的 Google 帳號是否為受邀教師。若確認無誤，請點選上方按鈕登入以繼續。`
+               : `<b>🔴 您正準備拒絕此調代課：</b><br>系統將驗證您的 Google 帳號是否為受邀教師。若確認無誤，請點選上方按鈕登入以繼續。`;
+           }
+         });
+       }
+     })();
+
+     // --- 0b. 後端 API 包裝（text/plain 避免 CORS preflight）---
+     let pendingReauth = null;
+
+     async function api(fn, args) {
+       const res = await fetch(API_URL, {
+         method: "POST",
+         headers: { "Content-Type": "text/plain;charset=utf-8" },
+         body: JSON.stringify({ fn: fn, args: args || [], idToken: ID_TOKEN })
+       });
+       const j = await res.json();
+       if (j.error === "UNAUTHENTICATED") {
+         // 如果登入疊層已經是顯示的，代表手動登入中或失敗，直接拋出錯誤
+         if (document.getElementById('loginOverlay').style.display === 'flex') {
+           throw new Error("請先登入 Google 帳號");
+         }
+         
+         // 嘗試在背景靜默刷新 token
+         showLoading(true, "身分驗證已過期，正在重新驗證...");
+         try {
+           await refreshGoogleToken();
+           showLoading(false);
+           // 重新用新的 ID_TOKEN 呼叫自己
+           return await api(fn, args);
+         } catch (reauthErr) {
+           showLoading(false);
+           document.getElementById('loginOverlay').style.display = 'flex';
+           throw new Error("驗證已過期，請點擊按鈕重新登入");
+         }
+       }
+       if (j.error) throw new Error(j.error);
+       return j.result;
+     }
+
+     function refreshGoogleToken() {
+       if (pendingReauth) return pendingReauth;
+       
+       pendingReauth = new Promise((resolve, reject) => {
+         // 超時處理：10 秒後若無回應則視同失敗
+         const timeoutId = setTimeout(() => {
+           cleanup();
+           reject(new Error("重新驗證超時"));
+         }, 10000);
+         
+         function cleanup() {
+           clearTimeout(timeoutId);
+           window.onReauthSuccess = null;
+           window.onReauthFailed = null;
+           pendingReauth = null;
+         }
+         
+         window.onReauthSuccess = (newToken) => {
+           cleanup();
+           resolve(newToken);
+         };
+         
+         window.onReauthFailed = (err) => {
+           cleanup();
+           reject(err);
+         };
+         
+         // 嘗試使用 Google One Tap 自動登入 (prompt)
+         try {
+           google.accounts.id.prompt((notification) => {
+             if (notification.isNotDisplayed() || notification.isSkippedMoment()) {
+               // 無法靜默/自動 One Tap 登入（例如無 session 或第三方 Cookie 被封鎖）
+               // 則必須顯示手動登入疊層
+               cleanup();
+               document.getElementById('loginOverlay').style.display = 'flex';
+               reject(new Error("需要手動點選登入"));
+             }
+           });
+         } catch (e) {
+           cleanup();
+           document.getElementById('loginOverlay').style.display = 'flex';
+           reject(e);
+         }
+       });
+       
+       return pendingReauth;
+     }
+
+     // --- 0d. 登出 ---
+     function logout() {
+       try { google.accounts.id.disableAutoSelect(); } catch (e) {}
+       ID_TOKEN = null;
+       location.reload();
+     }
+
+     // --- 0c. Google 登入（GIS）---
+     function initGis() {
+       google.accounts.id.initialize({
+         client_id: OAUTH_CLIENT_ID,
+         callback: onGisCredential,
+         auto_select: true
+       });
+       google.accounts.id.renderButton(document.getElementById('gisButton'), {
+         theme: "filled_blue", size: "large", text: "signin_with", locale: "zh_TW", shape: "pill",
+         width: Math.max(220, Math.min(360, (document.getElementById('gisButton').clientWidth || 300)))   // 依卡片寬度放大（Google 上限 400）
+       });
+     }
+
+     async function onGisCredential(resp) {
+       ID_TOKEN = resp.credential;
+       document.getElementById('loginOverlay').style.display = 'none';
+
+       // 🎯 優先解鎖正在等待重新驗證的 API 請求
+       if (window.onReauthSuccess) {
+         window.onReauthSuccess(resp.credential);
+         return;
+       }
+
+       // 📨 信件確認模式：網址帶 action + serial + token
+       const params = new URLSearchParams(location.search);
+       if (params.get("action") && params.get("serial") && params.get("token")) {
+         runConfirmFlow(params.get("action"), params.get("serial"), params.get("token"));
+         return;
+       }
+
+      showLoading(true, "身分驗證中...");
+      try {
+        const res = await api("init");
+        showLoading(false);
+        if (res.error) { renderAccessDenied(res); return; }
+        REAL_INIT = res;
+        initSystem(res);
+      } catch (err) {
+        showLoading(false);
+        const el = document.getElementById('loginError');
+        el.style.display = 'block'; el.innerText = err.message;
+        document.getElementById('loginOverlay').style.display = 'flex';
+      }
+    }
+
+    // --- 1. 全域變數定義 (完整保留並新增) ---
+    // 匯出 Word 單據與 Excel 報表配置 (P0-2)
+    const EXPORT_CONFIG = {
+      titleSub: "臺北市吉林國小教師代課通知單", // 代課單自訂標題
+      titleSwap: "臺北市吉林國小教師調課通知單", // 調課單自訂標題
+      fileName: "吉林國小調代課單據匯出",      // 下載檔名前綴
+      fontFamily: "DFKai-SB, 標楷體, PMingLiU, 新細明體, sans-serif" // 公文標準標楷體字型
+    };
+
+    let USER, WEEK_LIST, TEACHER_LIST, CURRENT_WEEK_DATES, ALL_DATA, WEEKLY_CHANGES, FULL_CHANGES, TODAY_STR, FEE_CATEGORIES = [];
+    let REAL_INIT = null, SIMULATING = false;   // 🎭 管理員模擬教師登入用
+    let CURRENT_MATCH_MODE = 'sub', CLICKED_DATA = {}, PENDING_DATA = null, teacherChoices = null;
+    let SELECTED_CELLS = [], PENDING_DATA_LIST = [];
+
+    function initSystem(res) {
+        USER = res.user;
+        WEEK_LIST = res.weeks; 
+        TEACHER_LIST = res.teacherList;
+        ALL_DATA = res.baseData;
+        TODAY_STR = res.todayStr;
+        FEE_CATEGORIES = res.feeCategories || [];
+
+        document.getElementById('userBadge').innerText = `👤 ${USER.name} (${USER.role})`;
+        document.getElementById('logoutBtn').style.display = 'inline-block';
+        if (USER.role === "管理員" || USER.role === "行政") {
+          document.getElementById('adminConsoleBtn').style.display = 'inline-block';
+        }
+        // 🎭 可重複呼叫（管理員模擬登入會再次進入）：先重置動態元件，避免選項重複堆疊
+        if (teacherChoices) { try { teacherChoices.destroy(); } catch (e) {} teacherChoices = null; }
+        const tSel = document.getElementById('tSelector');
+        tSel.innerHTML = ''; tSel.disabled = false;
+        document.getElementById('btnPrevT').style.display = '';
+        document.getElementById('btnNextT').style.display = '';
+
+        const wSel = document.getElementById('weekSelector'), swSel = document.getElementById('swapWeekSelector');
+        wSel.innerHTML = ''; swSel.innerHTML = '';
+        res.weeks.forEach(w => {
+          let opt = `${w.label} (${w.range})`;
+          wSel.add(new Option(opt, w.index));
+          swSel.add(new Option(opt, w.index));
+        });
+        wSel.value = res.initialWeekIndex; swSel.value = res.initialWeekIndex;
+
+        res.teacherList.forEach(t => tSel.add(new Option(t, t)));
+        // 🎯 讓有課表名單的管理員/行政/教師，一登入都預設先選中自己
+        if (res.teacherList.includes(USER.name)) {
+          tSel.value = USER.name;
+        }
+
+        if (USER.role === "教師") {
+          tSel.disabled = true;
+          document.getElementById('btnPrevT').style.display = 'none'; document.getElementById('btnNextT').style.display = 'none';
+        } else {
+          teacherChoices = new Choices('#tSelector', { searchEnabled: true, itemSelectText: '', searchPlaceholderValue: '搜尋教師...' });
+        }
+        loadWeeklySchedule();
+    }
+
+    // --- 📨 信件確認流程（原 GAS doGet 確認頁的前端版）---
+    async function runConfirmFlow(action, serial, token) {
+      document.getElementById('confirmOverlay').style.display = 'flex';
+      const body = document.getElementById('confirmBody');
+      body.innerHTML = '<div class="spinner-border text-primary"></div><p class="mt-3 text-muted">正在讀取單據…</p>';
+      let info;
+      try {
+        info = await api("confirmInfo", [serial, token]);
+      } catch (err) {
+        body.innerHTML = `<h5 class="text-danger">❌ ${err.message}</h5>
+          <button class="btn btn-outline-secondary w-100 fw-bold mt-3" style="border-radius:10px; padding:12px;" onclick="location.href=location.origin+location.pathname">🔗 進入系統首頁</button>`;
+        return;
+      }
+      if (info.error) {
+        body.innerHTML = `<h5 class="text-danger">❌ ${info.error}</h5>
+          <button class="btn btn-outline-secondary w-100 fw-bold mt-3" style="border-radius:10px; padding:12px;" onclick="location.href=location.origin+location.pathname">🔗 進入系統首頁</button>`;
+        return;
+      }
+      if (!info.isInvited) {
+        body.innerHTML = `
+          <div style="font-size:48px;">🚫</div>
+          <h5 class="fw-bold">權限不足</h5>
+          <p class="text-muted small">您登入的帳號不是此單據（${serial}）的受邀教師。<br>請改用受邀教師（${info.invitedTeacherName}）的 Google 帳號登入。</p>
+          <button class="btn btn-primary w-100 fw-bold" style="border-radius:10px; padding:12px;" onclick="location.reload()">重新登入</button>
+          <button class="btn btn-outline-secondary w-100 fw-bold mt-2" style="border-radius:10px; padding:12px;" onclick="location.href=location.origin+location.pathname">🔗 進入系統首頁</button>`;
+        return;
+      }
+      if (!info.pending) {
+        body.innerHTML = `
+          <div style="font-size:52px; margin-bottom:12px;">ℹ️</div>
+          <h5 class="fw-bold">單據 ${serial} 已處理</h5>
+          <p class="text-muted">目前的狀態為：<b>${info.status}</b></p>
+          <button class="btn btn-outline-secondary w-100 fw-bold mt-2" style="border-radius:10px; padding:12px;" onclick="location.href=location.origin+location.pathname">🔗 進入系統首頁</button>`;
+        return;
+      }
+
+      let infoHtml;
+      if (!info.isSwap) {
+        infoHtml = `<div style="background:#f0fdf4; border:1px solid #bbf7d0; padding:15px; border-radius:8px; text-align:left;">
+            <div><b>🗓️ 日期：</b> ${info.info.date}</div>
+            <div><b>⏰ 節次：</b> ${info.info.time}</div>
+            <div><b>🏫 班級：</b> ${info.info.cls} ${info.info.subject}</div>
+            <div><b>👤 申請老師：</b> ${info.info.applicant}</div>
+          </div>`;
+      } else {
+        infoHtml = `<div style="background:#eff6ff; border:1px solid #bfdbfe; padding:15px; border-radius:8px; text-align:left;">
+            <div style="margin-bottom:8px; border-bottom:1px dashed #3b82f6; padding-bottom:8px;"><b>🏫 班級：</b> ${info.info.cls}</div>
+            <div><span style="color:#3b82f6; font-weight:bold;">[您的課節]</span><br>${info.info.mine.date} (${info.info.mine.time}) - ${info.info.mine.subject}</div>
+            <div style="text-align:center; color:#64748b; margin:5px 0;"> ⬇️ 互調 ⬇️ </div>
+            <div><span style="color:#1e40af; font-weight:bold;">[對方的課節]</span><br>${info.info.theirs.date} (${info.info.theirs.time}) - ${info.info.theirs.subject}</div>
+          </div>`;
+      }
+      
+      const isAccept = (action === "accept");
+      const statusColor = isAccept ? "#22c55e" : "#ef4444";
+      const cardEl = document.getElementById("confirmCard");
+      if (cardEl) {
+        cardEl.style.borderColor = statusColor;
+      }
+
+      body.innerHTML = `
+        <h5 class="fw-bold" style="color:#1e293b; margin-top:10px;">📅 調代課確認</h5>
+        <p class="text-muted small">單號：<b>${serial}</b></p>
+        <div class="d-flex flex-column align-items-center my-4">
+          <div class="spinner-border text-primary" role="status" style="width:3rem; height:3rem;"></div>
+          <span class="mt-3 text-dark fw-bold">正在自動為您提交「${isAccept ? "同意" : "拒絕"}」確認...</span>
+        </div>
+        <div class="mb-3">${infoHtml}</div>
+      `;
+
+      try {
+        const r = await api("confirm", [action, serial, token]);
+        if (r.success) {
+          body.innerHTML = isAccept
+            ? `<div style="font-size:52px; margin-bottom:12px;">✅</div>
+               <h4 style="color:#22c55e; font-weight:bold;">同意已確認</h4>
+               <p class="text-muted">您已成功「同意」此代課申請。<br>系統已發信通知相關人員。</p>
+               <button class="btn btn-outline-secondary w-100 fw-bold mt-2" style="border-radius:10px; padding:12px;" onclick="location.href=location.origin+location.pathname">🔗 進入系統首頁</button>`
+            : `<div style="font-size:52px; margin-bottom:12px;">ℹ️</div>
+               <h4 style="color:#ef4444; font-weight:bold;">拒絕已確認</h4>
+               <p class="text-muted">您已「拒絕」此代課申請。<br>系統已發信通知相關人員。</p>
+               <button class="btn btn-outline-secondary w-100 fw-bold mt-2" style="border-radius:10px; padding:12px;" onclick="location.href=location.origin+location.pathname">🔗 進入系統首頁</button>`;
+        } else {
+          body.innerHTML = `<div style="font-size:52px; margin-bottom:12px;">⚠️</div>
+            <h4 class="text-danger">❌ 處理失敗</h4>
+            <p class="text-muted">${r.error}</p>
+            <button class="btn btn-outline-secondary w-100 fw-bold mt-2" style="border-radius:10px; padding:12px;" onclick="location.href=location.origin+location.pathname">🔗 進入系統首頁</button>`;
+        }
+      } catch (err) {
+        body.innerHTML = `<div style="font-size:52px; margin-bottom:12px;">⚠️</div>
+          <h4 class="text-danger">❌ 處理失敗</h4>
+          <p class="text-muted">${err.message}</p>
+          <button class="btn btn-outline-secondary w-100 fw-bold mt-2" style="border-radius:10px; padding:12px;" onclick="location.href=location.origin+location.pathname">🔗 進入系統首頁</button>`;
+      }
+    }
+
+    function renderAccessDenied(res) {
+      const appUrl = location.origin + location.pathname; // 取得系統網址
+      const switchUrl = "https://accounts.google.com/AccountChooser?continue=" + encodeURIComponent(appUrl);
+      
+      document.body.innerHTML = `
+        <div style="display:flex; flex-direction:column; align-items:center; justify-content:center; height:100vh; font-family:sans-serif; text-align:center; background:#f8fafc; padding:20px;">
+          <div style="background:white; padding:40px; border-radius:15px; box-shadow:0 10px 25px rgba(0,0,0,0.1); max-width:500px;">
+            <div style="font-size:60px; margin-bottom:20px;">🚫</div>
+            <h2 style="color:#1e293b; margin-bottom:10px;">權限不足</h2>
+            <p style="color:#64748b; font-size:16px; line-height:1.6;">
+              目前登入帳號：<b style="color:#ef4444;">${res.email}</b><br>
+              ${res.msg}
+            </p>
+            <hr style="margin:30px 0; border:0; border-top:1px solid #e2e8f0;">
+            <a href="${switchUrl}" style="background:#2563eb; color:white; text-decoration:none; padding:15px 30px; border-radius:8px; font-weight:bold; display:inline-block; transition:background 0.2s;">
+              切換 Google 帳號
+            </a>
+            <p style="margin-top:20px; font-size:13px; color:#94a3b8;">
+              若帳號正確但仍無法進入，請聯繫<b>教學組</b>。
+            </p>
+          </div>
+        </div>
+      `;
+    } 
+    /**
+     * --- 2. 載入邏輯 (輕量更新) ---
+     */
+    function loadWeeklySchedule() {
+      const tName = teacherChoices ? teacherChoices.getValue(true) : document.getElementById('tSelector').value;
+      const weekIdx = document.getElementById('weekSelector').value;
+      if (!tName) return;
+
+      showLoading(true, "載入中...");
+      return api("weekly", [parseInt(weekIdx)]).then(res => {
+        CURRENT_WEEK_DATES = res.weekDates;
+        WEEKLY_CHANGES = res.weeklyChanges;
+        FULL_CHANGES = res.fullChanges;
+
+        const finalSchedule = simulateTeacherWeek(tName, weekIdx);
+        renderGrid(finalSchedule, tName);
+        renderPersonalChangeList(tName);
+
+        document.getElementById('resultArea').style.display = 'flex';
+        
+        // 🎯 支援多節次自動載入與媒合
+        if (SELECTED_CELLS.length > 0 && SELECTED_CELLS[0].teacher === tName) {
+          showSubstituteSuggestions();
+        } else {
+          SELECTED_CELLS = [];
+          CLICKED_DATA = {};
+          resetSwapReference();
+        }
+        showLoading(false);
+      }).catch(err => { showLoading(false); alert("載入失敗：" + err.message); });
+    }
+
+    /**
+     * --- 3. 核心課表模擬邏輯 (保留單雙週限制、彈性表合併、狀態篩選) ---
+     */
+    function simulateTeacherWeek(tName, weekIdx) {
+      const weekIdxInt = parseInt(weekIdx);
+      const weekNum = weekIdxInt + 1;
+      const isEven = (weekNum % 2 === 0);
+      const weekDates = WEEK_LIST[weekIdxInt].dates;
+      let baseSchedule = {};
+      
+      if (ALL_DATA.teacherSchedules[tName]) {
+        baseSchedule = ALL_DATA.teacherSchedules[tName];
+      } else {
+        let individuals = String(tName).split(/[&/]/).map(n => n.trim());
+        for (let name of individuals) { if (ALL_DATA.teacherSchedules[name]) { baseSchedule = ALL_DATA.teacherSchedules[name]; break; } }
+      }
+      let schedule = JSON.parse(JSON.stringify(baseSchedule || {}));
+      // 🎯 空白日期隱藏（國小版：移除原高中「高三畢業動態隱藏」，
+      //    因國小三年級班名同樣以 3 開頭，套用會誤刪課表）
+      ['一','二','三','四','五'].forEach((d, i) => {
+        // 🎯 如果該天沒有日期 (例如學期末最後一週只上一二)，直接清空整天課表
+        if (!weekDates[i] || weekDates[i].trim() === "") {
+          for (let p = 1; p <= 8; p++) delete schedule[d + p];
+          return; // 跳過這天後續的判斷
+        }
+      });
+
+      // B. 單雙週課程解析（國小版：不強制標「輔導」，各節次皆適用）
+      for (let k in schedule) {
+        if (schedule[k].sub.includes("單") || schedule[k].sub.includes("雙")) {
+          let regex = isEven ? /雙([^單雙\s/]+)/ : /單([^單雙\s/]+)/;
+          let match = schedule[k].sub.match(regex);
+          if (match) {
+            schedule[k].sub = match[1];
+            if (schedule[k].cls && (schedule[k].cls.includes("單") || schedule[k].cls.includes("雙"))) {
+              let clsMatch = schedule[k].cls.match(regex);
+              if (clsMatch) schedule[k].cls = clsMatch[1];
+            }
+          } else { delete schedule[k]; }
+        }
+      }
+
+      // C. 彈性師表 (保留多表合併與精確匹配)
+      let tNameList = String(tName).split(/[&/]/).map(n => n.trim());
+      let allElasticItems = [];
+      for (let sN in ALL_DATA.elasticData.teacher) {
+        tNameList.forEach(singleName => {
+          let list = ALL_DATA.elasticData.teacher[sN][singleName] || [];
+          allElasticItems = allElasticItems.concat(list);
+        });
+      }
+      const currentWeekItems = allElasticItems.filter(it => String(it.w).replace(/[^\d]/g, "") === String(weekNum));
+      currentWeekItems.forEach(it => {
+        let k = it.d + it.p;
+        if (it.val && it.val !== "0" && it.val !== "") {
+          schedule[k] = { sub: "彈性學習", cls: it.val, isElastic: true, tag: '<span class="attr-tag tag-green">實支</span>', rawAttr: "實支" };
+        }
+      });
+      for (let k in schedule) {
+    // 🎯 移除原本的 .includes("彈性") 判斷
+    if (schedule[k].cls && schedule[k].cls.includes("輪流")) {
+      // 檢查本週這節課在合併後的彈性紀錄中是否有值
+      let hasData = currentWeekItems.some(it => (it.d + it.p) === k && it.val && it.val !== "0");
+      if (!hasData) {
+        delete schedule[k]; // 只有「輪流」且沒資料才會消失
+      }
+    }
+  }
+      // D. 調代課覆蓋 (僅限教師確認後或行政直接輸入)
+      const validStatus = ["教師皆確認可出單", "可出單","已出單"];
+      
+      WEEKLY_CHANGES.allSwap.forEach(r => {
+        if (validStatus.includes(r[12])) {
+          let tAList = String(r[2]).split(/[&/]/).map(n => n.trim());
+          let tBList = String(r[3]).split(/[&/]/).map(n => n.trim());
+          
+          if (tNameList.some(n => tAList.includes(n))) {
+            if (weekDates.includes(r[6])) schedule[r[7]] = { sub: r[8], cls: r[5], type: 'swap_out', tag: '<span class="attr-tag tag-gray">調出</span>' };
+            if (weekDates.includes(r[9])) schedule[r[10]] = { sub: r[8], cls: r[5], type: 'in', tag: '<span class="attr-tag tag-green">調入</span>' };
+          }
+          if (tNameList.some(n => tBList.includes(n))) {
+            if (weekDates.includes(r[9])) schedule[r[10]] = { sub: r[11], cls: r[5], type: 'swap_out', tag: '<span class="attr-tag tag-gray">調出</span>' };
+            if (weekDates.includes(r[6])) schedule[r[7]] = { sub: r[11], cls: r[5], type: 'in', tag: '<span class="attr-tag tag-green">調入</span>' };
+          }
+        }
+      });
+
+      WEEKLY_CHANGES.allSub.forEach(r => {
+        if (weekDates.includes(r[7]) && validStatus.includes(r[10])) {
+          let leaveTList = String(r[2]).split(/[&/]/).map(n => n.trim());
+          let subTList = String(r[3]).split(/[&/]/).map(n => n.trim());
+          
+          if (tNameList.some(n => leaveTList.includes(n))) schedule[r[8]] = { sub: r[6], cls: r[5], type: 'sub_out', tag: '<span class="attr-tag tag-red">請假</span>' };
+          if (tNameList.some(n => subTList.includes(n))) schedule[r[8]] = { sub: r[6], cls: r[5], type: 'in', tag: '<span class="attr-tag tag-green">代課</span>' };
+        }
+      });
+
+            return schedule; // 🎯 補上這行：回傳計算好的課表
+    } // 🎯 補上這行：關閉 simulateTeacherWeek 函式
+
+    /**
+     * --- 4. 課表渲染 (新增格子鎖定功能) ---
+     */
+    function renderGrid(schedule, tName) {
+      let headerH = `<tr class="day-header"><th style="width:45px">節</th>`;
+      ['一','二','三','四','五'].forEach((d, i) => { headerH += `<th>${d}<br><span class="date-sub">${CURRENT_WEEK_DATES[i]}</span></th>`; });
+      document.getElementById('gridHeader').innerHTML = headerH + `</tr>`;
+
+     // --- 🎯 修正後的鎖定索引邏輯：增加姓名拆解比對 ---
+  let pendingMap = {};
+  const tNameList = String(tName).split(/[&/]/).map(n => n.trim()); 
+
+  WEEKLY_CHANGES.allSub.forEach(r => { 
+    let leaveTList = String(r[2]).split(/[&/]/).map(n => n.trim());
+    let subTList = String(r[3]).split(/[&/]/).map(n => n.trim());
+    if(r[10] === "待受邀人確認" && (tNameList.some(n => leaveTList.includes(n)) || tNameList.some(n => subTList.includes(n)))) {
+      pendingMap[r[8]] = true; 
+    } 
+  });
+
+  WEEKLY_CHANGES.allSwap.forEach(r => { 
+    let tAList = String(r[2]).split(/[&/]/).map(n => n.trim());
+    let tBList = String(r[3]).split(/[&/]/).map(n => n.trim());
+    if(r[12] === "待受邀人確認" && (tNameList.some(n => tAList.includes(n)) || tNameList.some(n => tBList.includes(n)))) {
+       if(CURRENT_WEEK_DATES.includes(r[6])) pendingMap[r[7]] = true;
+       if(CURRENT_WEEK_DATES.includes(r[9])) pendingMap[r[10]] = true;
+    }
+  });
+  // ------------------------------------------
+
+      let bodyH = '';
+      for (let p = 1; p <= 8; p++) {
+        bodyH += `<tr><td class="period-header">${p}</td>`;
+        ['一','二','三','四','五'].forEach(d => {
+          let k = d + p;
+          let item = schedule[k], v = "", clsName = "", style = "", clickAttr = "";
+          
+          if (pendingMap[k]) {
+            v = `<div class="sub-line text-warning fw-bold">確認中...</div><div class="cls-line text-muted">鎖定</div>`;
+            clsName = "cell-out"; style = "cursor:not-allowed; opacity:0.8;";
+          } else if (item) {
+            // 🎯 新增：判斷如果是「調出」，加上刪除線與半透明效果
+            let strikeStyle = (item.type === 'swap_out') ? 'text-decoration: line-through; opacity: 0.5;' : '';
+            
+            v = `${item.tag || ""}<div class="sub-line" style="${strikeStyle}">${item.sub}</div><div class="cls-line" style="${strikeStyle}">${item.cls || ""}</div>`;
+            
+            if (item.type === 'sub_out' || item.type === 'swap_out') clsName = "cell-out"; 
+            else if (item.type === 'in') clsName = "cell-in"; 
+            else if (item.isElastic) clsName = "cell-elastic";
+            
+            if (USER.role !== "行政" && !['sub_out', 'swap_out'].includes(item.type)) {
+              style = "cursor:pointer;";
+              clickAttr = `onclick="handleCellClick(this, '${k}', '${item.cls}', '${tName}', '${item.rawAttr || ""}')"`;
+            }
+            // 🎯 判斷是否已被多選，若是則加上 cell-selected
+            const dIdx = ['一','二','三','四','五'].indexOf(d);
+            const date = CURRENT_WEEK_DATES[dIdx];
+            const isSelected = SELECTED_CELLS.some(c => c.timeKey === k && c.date === date && c.teacher === tName);
+            if (isSelected) {
+              clsName += " cell-selected";
+            }
+          }
+          bodyH += `<td class="teacher-mini-cell ${clsName}" style="${style}" ${clickAttr}>${v}</td>`;
+        });
+        bodyH += `</tr>`;
+      }
+      document.getElementById('tFullGrid').innerHTML = bodyH;
+      document.getElementById('vFullTName').innerText = `👤 ${tName}`;
+    }
+
+    /**
+     * --- 5. 右側摘要渲染 (全量、分段排序、三色標籤) ---
+     */
+    // 🎯 P1-6 教師個人頁：本月代課節數 / 應領鐘點費預估 / 調課次數
+    function renderPersonalMonthSummary(tNameList) {
+      const el = document.getElementById('personalSummary');
+      if (!el) return;
+      const monthPrefix = String(TODAY_STR || "").slice(0, 7);   // YYYY/MM
+      const rateOf = {};
+      (FEE_CATEGORIES || []).forEach(c => { rateOf[c.name] = c.rate || 0; });
+      let subPeriods = 0, subFee = 0, swapCount = 0;
+
+      (FULL_CHANGES.allSub || []).forEach(r => {
+        const subTList = String(r[3] || "").split(/[&/]/).map(n => n.trim());
+        if (!tNameList.some(n => subTList.includes(n))) return;         // 只算「我代別人」的
+        if (String(r[7] || "").slice(0, 7) !== monthPrefix) return;
+        if (r[10] === "不成立") return;
+        const periods = (String(r[8] || "").match(/\d+/g) || ["1"]).length;
+        subPeriods += periods;
+        subFee += (rateOf[String(r[9] || "").trim()] || 0) * periods;
+      });
+      (FULL_CHANGES.allSwap || []).forEach(r => {
+        if (r[12] === "不成立") return;
+        if (String(r[6] || "").slice(0, 7) !== monthPrefix) return;
+        const a = String(r[2] || "").split(/[&/]/).map(n => n.trim());
+        const b = String(r[3] || "").split(/[&/]/).map(n => n.trim());
+        if (tNameList.some(n => a.includes(n)) || tNameList.some(n => b.includes(n))) swapCount++;
+      });
+
+      el.innerHTML =
+        `<div class="fw-bold text-secondary mb-1">📊 ${monthPrefix} 本月彙整</div>` +
+        `<div>代課 <b class="text-primary">${subPeriods}</b> 節　·　調課 <b>${swapCount}</b> 次</div>` +
+        `<div>應領鐘點費預估 <b class="text-success">$${subFee.toLocaleString()}</b></div>` +
+        `<div class="text-muted" style="font-size:10px;">＊預估值，實際以教學組月結算為準</div>`;
+    }
+
+    function renderPersonalChangeList(tName) {
+      const listBody = document.getElementById('personalChangeList');
+      const tNameList = String(tName).split(/[&/]/).map(n => n.trim());
+      let allRecords = [];
+
+      // 🎯 P1-6 本月彙整：代課節數 / 應領鐘點費預估 / 調課次數
+      renderPersonalMonthSummary(tNameList);
+
+    // 1. 處理代課紀錄 (Sub)
+  FULL_CHANGES.allSub.forEach(r => {
+    let leaveTList = String(r[2]).split(/[&/]/).map(n => n.trim());
+    let subTList = String(r[3]).split(/[&/]/).map(n => n.trim());
+    
+    if (tNameList.some(n => leaveTList.includes(n)) || tNameList.some(n => subTList.includes(n))) {
+      let displayType = r[2] + '→' + r[3] + '代課'; 
+      allRecords.push({ type: displayType, date: r[7], time: r[8], cls: r[5], status: r[10], serial: r[1] });
+    }
+  });
+
+  // 2. 處理調課紀錄 (Swap)
+  FULL_CHANGES.allSwap.forEach(r => {
+    let tAList = String(r[2]).split(/[&/]/).map(n => n.trim());
+    let tBList = String(r[3]).split(/[&/]/).map(n => n.trim());
+    let displayPrefix = r[2] + '&' + r[3]; 
+    
+    if (tNameList.some(n => tAList.includes(n))) {
+       allRecords.push({ type: displayPrefix + '調出', date: r[6], time: r[7], cls: r[5], status: r[12], serial: r[1] });
+       allRecords.push({ type: displayPrefix + '調入', date: r[9], time: r[10], cls: r[5], status: r[12], serial: r[1] });
+    } else if (tNameList.some(n => tBList.includes(n))) {
+       allRecords.push({ type: displayPrefix + '調出', date: r[9], time: r[10], cls: r[5], status: r[12], serial: r[1] });
+       allRecords.push({ type: displayPrefix + '調入', date: r[6], time: r[7], cls: r[5], status: r[12], serial: r[1] });
+    }
+  });
+
+      const todayVal = new Date(TODAY_STR.replace(/\//g, "-")).getTime();
+      let future = allRecords.filter(r => new Date(r.date.replace(/\//g, "-")).getTime() >= todayVal);
+      let past = allRecords.filter(r => new Date(r.date.replace(/\//g, "-")).getTime() < todayVal);
+      future.sort((a, b) => new Date(a.date.replace(/\//g, "-")) - new Date(b.date.replace(/\//g, "-")));
+      past.sort((a, b) => new Date(b.date.replace(/\//g, "-")) - new Date(a.date.replace(/\//g, "-")));
+
+      const html = future.concat(past).map(r => {
+        let badgeClass = "bg-secondary";
+        if (r.status === "待受邀人確認") badgeClass = "bg-warning text-dark";
+        else if (r.status === "教師皆確認可出單" || r.status === "可出單"|| r.status === "已出單") badgeClass = "bg-success";
+        const dateStr = r.date.split('/').slice(1).join('/');
+        const isPast = new Date(r.date.replace(/\//g, "-")).getTime() < todayVal;
+        
+        // 🎯 在日期/內容的 <td> 加上 style="white-space: nowrap;" 強制不換行
+        return `<tr class="small ${isPast ? 'opacity-50' : ''}">
+          <td><span class="badge ${badgeClass}" style="font-size:10px; white-space: normal;">${r.status}</span></td>
+          <td style="white-space: nowrap;">${dateStr} (${r.time})<br><b>${r.type} (${r.cls})</b></td>
+          <td class="text-end"><small class="text-muted">${r.serial}</small></td>
+        </tr>`;
+      }).join('');
+      listBody.innerHTML = html || '<tr><td colspan="3" class="text-center p-4 text-muted small">暫無紀錄</td></tr>';
+    }
+
+    /**
+     * --- 5b. 匯出當月已確認單據為分頁 Word (doc) 表單 (P1-4) ---
+     */
+    function exportCurrentMonthDocs() {
+      if (!FULL_CHANGES || (!FULL_CHANGES.allSub && !FULL_CHANGES.allSwap)) {
+        alert("暫無異動資料可供匯出。");
+        return;
+      }
+      
+      var defaultMonth = new Date().getMonth() + 1;
+      var monthInput = prompt("請輸入欲匯出之月份（數字 1 ~ 12）：", defaultMonth);
+      if (monthInput === null) return;
+      var targetMonth = parseInt(monthInput, 10);
+      if (isNaN(targetMonth) || targetMonth < 1 || targetMonth > 12) {
+        alert("請輸入正確的月份數字 (1 ~ 12)。");
+        return;
+      }
+      
+      var subList = FULL_CHANGES.allSub || [];
+      var swapList = FULL_CHANGES.allSwap || [];
+      
+      var docsHtml = "";
+      var docCount = 0;
+      
+      // 篩選與生成代課單 HTML
+      subList.forEach(function(r) {
+        var serial = r[1];
+        var leaveTeacher = r[2];
+        var subTeacher = r[3];
+        var reason = r[4];
+        var cls = r[5];
+        var subject = r[6];
+        var dateStr = r[7];
+        var timeKey = r[8];
+        var fee = r[9];
+        var status = r[10];
+        var note = r[11] || "無";
+        
+        var isConfirmed = (status === "教師皆確認可出單" || status === "可出單" || status === "已出單");
+        if (!isConfirmed) return;
+        
+        var parts = dateStr.split('/');
+        if (parts.length >= 2) {
+          var m = parseInt(parts[1], 10);
+          if (m !== targetMonth) return;
+        } else {
+          return;
+        }
+        
+        if (docCount > 0) {
+          docsHtml += '<br clear="all" style="page-break-before: always;">';
+        }
+        
+        docsHtml += `
+        <div style="width: 100%; border: 2px solid #000; padding: 15px; margin-bottom: 20px; font-family: ${EXPORT_CONFIG.fontFamily};">
+          <h2 style="text-align: center; margin-top: 0; font-family: ${EXPORT_CONFIG.fontFamily};">${EXPORT_CONFIG.titleSub}</h2>
+          <table style="width: 100%; border-collapse: collapse; border: 1px solid #000;">
+            <tr>
+              <th style="border: 1px solid #000; padding: 8px; width: 20%; background-color: #f2f2f2; font-family: ${EXPORT_CONFIG.fontFamily};">單號</th>
+              <td style="border: 1px solid #000; padding: 8px; width: 30%;">${serial}</td>
+              <th style="border: 1px solid #000; padding: 8px; width: 20%; background-color: #f2f2f2; font-family: ${EXPORT_CONFIG.fontFamily};">狀態</th>
+              <td style="border: 1px solid #000; padding: 8px; width: 30%;">${status}</td>
+            </tr>
+            <tr>
+              <th style="border: 1px solid #000; padding: 8px; background-color: #f2f2f2; font-family: ${EXPORT_CONFIG.fontFamily};">請假教師</th>
+              <td style="border: 1px solid #000; padding: 8px;">${leaveTeacher}</td>
+              <th style="border: 1px solid #000; padding: 8px; background-color: #f2f2f2; font-family: ${EXPORT_CONFIG.fontFamily};">代課教師</th>
+              <td style="border: 1px solid #000; padding: 8px;">${subTeacher}</td>
+            </tr>
+            <tr>
+              <th style="border: 1px solid #000; padding: 8px; background-color: #f2f2f2; font-family: ${EXPORT_CONFIG.fontFamily};">日期與節次</th>
+              <td style="border: 1px solid #000; padding: 8px;">${dateStr} (${timeKey})</td>
+              <th style="border: 1px solid #000; padding: 8px; background-color: #f2f2f2; font-family: ${EXPORT_CONFIG.fontFamily};">原因/假別</th>
+              <td style="border: 1px solid #000; padding: 8px;">${reason}</td>
+            </tr>
+            <tr>
+              <th style="border: 1px solid #000; padding: 8px; background-color: #f2f2f2; font-family: ${EXPORT_CONFIG.fontFamily};">班級與科目</th>
+              <td style="border: 1px solid #000; padding: 8px;">${cls} / ${subject}</td>
+              <th style="border: 1px solid #000; padding: 8px; background-color: #f2f2f2; font-family: ${EXPORT_CONFIG.fontFamily};">代課鐘點費</th>
+              <td style="border: 1px solid #000; padding: 8px;">${fee} 元/節</td>
+            </tr>
+            <tr>
+              <th style="border: 1px solid #000; padding: 8px; background-color: #f2f2f2; font-family: ${EXPORT_CONFIG.fontFamily};">備註</th>
+              <td colspan="3" style="border: 1px solid #000; padding: 8px;">${note}</td>
+            </tr>
+          </table>
+          <br>
+          <table style="width: 100%; text-align: center; border: 0; font-family: ${EXPORT_CONFIG.fontFamily};">
+            <tr>
+              <td style="width: 25%; font-size:13px; font-family: ${EXPORT_CONFIG.fontFamily};">請假人：___________</td>
+              <td style="width: 25%; font-size:13px; font-family: ${EXPORT_CONFIG.fontFamily};">代課人：___________</td>
+              <td style="width: 25%; font-size:13px; font-family: ${EXPORT_CONFIG.fontFamily};">教學組長：___________</td>
+              <td style="width: 25%; font-size:13px; font-family: ${EXPORT_CONFIG.fontFamily};">教務主任：___________</td>
+            </tr>
+          </table>
+        </div>
+        `;
+        docCount++;
+      });
+      
+      // 篩選與生成調課單 HTML
+      swapList.forEach(function(r) {
+        var serial = r[1];
+        var teacherA = r[2];
+        var teacherB = r[3];
+        var reason = r[4];
+        var cls = r[5];
+        var dateA = r[6];
+        var timeA = r[7];
+        var subA = r[8];
+        var dateB = r[9];
+        var timeB = r[10];
+        var subB = r[11];
+        var status = r[12];
+        var note = r[13] || "無";
+        
+        var isConfirmed = (status === "教師皆確認可出單" || status === "可出單" || status === "已出單");
+        if (!isConfirmed) return;
+        
+        var parts = dateA.split('/');
+        if (parts.length >= 2) {
+          var m = parseInt(parts[1], 10);
+          if (m !== targetMonth) return;
+        } else {
+          return;
+        }
+        
+        if (docCount > 0) {
+          docsHtml += '<br clear="all" style="page-break-before: always;">';
+        }
+        
+        docsHtml += `
+        <div style="width: 100%; border: 2px solid #000; padding: 15px; margin-bottom: 20px; font-family: ${EXPORT_CONFIG.fontFamily};">
+          <h2 style="text-align: center; margin-top: 0; font-family: ${EXPORT_CONFIG.fontFamily};">${EXPORT_CONFIG.titleSwap}</h2>
+          <table style="width: 100%; border-collapse: collapse; border: 1px solid #000;">
+            <tr>
+              <th style="border: 1px solid #000; padding: 8px; width: 20%; background-color: #f2f2f2; font-family: ${EXPORT_CONFIG.fontFamily};">單號</th>
+              <td style="border: 1px solid #000; padding: 8px; width: 30%;">${serial}</td>
+              <th style="border: 1px solid #000; padding: 8px; width: 20%; background-color: #f2f2f2; font-family: ${EXPORT_CONFIG.fontFamily};">狀態</th>
+              <td style="border: 1px solid #000; padding: 8px; width: 30%;">${status}</td>
+            </tr>
+            <tr>
+              <th style="border: 1px solid #000; padding: 8px; background-color: #f2f2f2; font-family: ${EXPORT_CONFIG.fontFamily};">調課教師 A</th>
+              <td style="border: 1px solid #000; padding: 8px;">${teacherA}</td>
+              <th style="border: 1px solid #000; padding: 8px; background-color: #f2f2f2; font-family: ${EXPORT_CONFIG.fontFamily};">調課教師 B</th>
+              <td style="border: 1px solid #000; padding: 8px;">${teacherB}</td>
+            </tr>
+            <tr>
+              <th style="border: 1px solid #000; padding: 8px; background-color: #f2f2f2; font-family: ${EXPORT_CONFIG.fontFamily};">調出節次 (A)</th>
+              <td style="border: 1px solid #000; padding: 8px;">${dateA} (${timeA}) / ${subA}<br><b>${cls}</b></td>
+              <th style="border: 1px solid #000; padding: 8px; background-color: #f2f2f2; font-family: ${EXPORT_CONFIG.fontFamily};">調入節次 (B)</th>
+              <td style="border: 1px solid #000; padding: 8px;">${dateB} (${timeB}) / ${subB}<br><b>${cls}</b></td>
+            </tr>
+            <tr>
+              <th style="border: 1px solid #000; padding: 8px; background-color: #f2f2f2; font-family: ${EXPORT_CONFIG.fontFamily};">調課原因</th>
+              <td style="border: 1px solid #000; padding: 8px;">${reason}</td>
+              <th style="border: 1px solid #000; padding: 8px; background-color: #f2f2f2; font-family: ${EXPORT_CONFIG.fontFamily};">備註</th>
+              <td style="border: 1px solid #000; padding: 8px;">${note}</td>
+            </tr>
+          </table>
+          <br>
+          <table style="width: 100%; text-align: center; border: 0; font-family: ${EXPORT_CONFIG.fontFamily};">
+            <tr>
+              <td style="width: 25%; font-size:13px; font-family: ${EXPORT_CONFIG.fontFamily};">教師 A：___________</td>
+              <td style="width: 25%; font-size:13px; font-family: ${EXPORT_CONFIG.fontFamily};">教師 B：___________</td>
+              <td style="width: 25%; font-size:13px; font-family: ${EXPORT_CONFIG.fontFamily};">教學組長：___________</td>
+              <td style="width: 25%; font-size:13px; font-family: ${EXPORT_CONFIG.fontFamily};">教務主任：___________</td>
+            </tr>
+          </table>
+        </div>
+        `;
+        docCount++;
+      });
+      
+      if (docCount === 0) {
+        alert("找不到 " + targetMonth + " 月份已確認的調代課單據。");
+        return;
+      }
+      
+      var header = "<html xmlns:o='urn:schemas-microsoft-com:office:office' xmlns:w='urn:schemas-microsoft-com:office:word' xmlns='http://www.w3.org/TR/REC-html40'><head><title>調代課單據匯出_" + targetMonth + "月</title><style>body, p, div, th, td { font-family: " + EXPORT_CONFIG.fontFamily + "; } table { border-collapse: collapse; width: 100%; } th, td { border: 1px solid #000000; padding: 8px; } th { background-color: #f2f2f2; font-weight: bold; }</style><xml><w:WordDocument><w:View>Print</w:View><w:Zoom>90</w:Zoom></w:WordDocument></xml></head><body>";
+      var footer = "</body></html>";
+      var fullHtml = header + docsHtml + footer;
+      
+      var blob = new Blob(['\ufeff' + fullHtml], { type: 'application/msword;charset=utf-8' });
+      var url = URL.createObjectURL(blob);
+      var a = document.createElement('a');
+      a.href = url;
+      a.download = EXPORT_CONFIG.fileName + "_" + targetMonth + "月.doc";
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+    }
+
+    // --- 其餘輔助函式 (完整保留) ---
+    function handleCellClick(el, timeKey, cls, tName, rawAttr) {
+      if (!cls || cls === "---") return;
+      const dIdx = ['一','二','三','四','五'].indexOf(timeKey[0]);
+      const date = CURRENT_WEEK_DATES[dIdx];
+      
+      // 🎯 找出是否已經在已選取列表中
+      const existingIdx = SELECTED_CELLS.findIndex(c => c.timeKey === timeKey && c.date === date);
+      
+      if (existingIdx > -1) {
+        // 如果已經選了，取消選取該節次
+        SELECTED_CELLS.splice(existingIdx, 1);
+        if (el) el.classList.remove('cell-selected');
+      } else {
+        // 如果沒選過：
+        // 檢查如果請假教師不同，或者沒有選取過，就清空舊的
+        if (SELECTED_CELLS.length > 0 && SELECTED_CELLS[0].teacher !== tName) {
+          document.querySelectorAll('.teacher-mini-cell').forEach(c => c.classList.remove('cell-selected'));
+          SELECTED_CELLS = [];
+        }
+        
+        // 加入選取
+        SELECTED_CELLS.push({ el, timeKey, cls, teacher: tName, date, rawAttr });
+        if (el) el.classList.add('cell-selected');
+      }
+      
+      // 如果選取列表為空，重設狀態
+      if (SELECTED_CELLS.length === 0) {
+        CLICKED_DATA = {};
+        document.getElementById('refClassName').innerText = "---";
+        document.getElementById('targetTimeLabel').innerText = "未選定";
+        document.getElementById('step2-hint').className = "top-instruction text-muted";
+        document.getElementById('step2-hint').innerText = "💡 請先選取左側課表課堂";
+        document.getElementById('mode-swap').disabled = false; // 恢復啟用調課按鈕
+        resetSwapReference();
+        return;
+      }
+      
+      // 排序 SELECTED_CELLS，讓顯示順序好看
+      SELECTED_CELLS.sort((a, b) => {
+        if (a.date !== b.date) return a.date.localeCompare(b.date);
+        const pA = parseInt(a.timeKey.replace(/[^\d]/g, ''));
+        const pB = parseInt(b.timeKey.replace(/[^\d]/g, ''));
+        return pA - pB;
+      });
+      
+      // 使用第一個選取的格子作為 CLICKED_DATA（保留相容性）
+      CLICKED_DATA = SELECTED_CELLS[0];
+      
+      // 🎯 多選時強制進入「找代課」模式，且停用「節次調課」按鈕
+      if (SELECTED_CELLS.length > 1) {
+        CURRENT_MATCH_MODE = 'sub';
+        document.getElementById('mode-sub').classList.add('active');
+        document.getElementById('mode-swap').classList.remove('active');
+        document.getElementById('mode-swap').disabled = true;
+        document.getElementById('swapWeekArea').className = "d-none";
+      } else {
+        document.getElementById('mode-swap').disabled = false;
+      }
+      
+      // 更新介面上的已選定說明
+      const uniqueCls = [...new Set(SELECTED_CELLS.map(c => c.cls))].join(" & ");
+      document.getElementById('refClassName').innerText = uniqueCls;
+      
+      // 時間標籤：例如 "已選定：07/15(三3), 07/15(三4)"
+      const timeLabels = SELECTED_CELLS.map(c => `${c.date.slice(5)} (${c.timeKey})`).join(", ");
+      document.getElementById('targetTimeLabel').innerText = `已選定：${timeLabels}`;
+      
+      document.getElementById('step2-hint').className = "top-instruction text-success";
+      document.getElementById('step2-hint').innerText = `✅ 已選定 ${SELECTED_CELLS.length} 節課`;
+      
+      document.getElementById('swapWeekSelector').value = document.getElementById('weekSelector').value;
+      showSubstituteSuggestions();
+    }
+
+    // ===== 🗓️ P1-F 預告請假：選日期 → 列出當天的課 → 逐節或複選導入既有找代課流程 =====
+    function openLeavePlanner() {
+      const tName = teacherChoices ? teacherChoices.getValue(true) : document.getElementById('tSelector').value;
+      if (!tName) { alert('請先選擇教師。'); return; }
+      const sel = document.getElementById('leaveDateSelect');
+      sel.innerHTML = '<option value="">— 請選擇日期 —</option>';
+      (WEEK_LIST || []).forEach(function (w) {
+        (w.dates || []).forEach(function (d, di) {
+          if (!d) return; // 假日留空 → 跳過
+          sel.add(new Option(d + '（星期' + ['一', '二', '三', '四', '五'][di] + '）· ' + w.label, w.index + '|' + di));
+        });
+      });
+      const box = document.getElementById('leaveClassList');
+      box.className = 'text-muted small';
+      box.innerHTML = '請先選擇日期，系統會列出您當天的課，可以複選或逐節找代課。';
+      new bootstrap.Modal(document.getElementById('leavePlannerModal')).show();
+    }
+    function onLeaveDateChange() {
+      const v = document.getElementById('leaveDateSelect').value;
+      const box = document.getElementById('leaveClassList');
+      if (!v) { box.className = 'text-muted small'; box.innerHTML = '請先選擇日期。'; return; }
+      const parts = v.split('|'), dIdx = +parts[1], dayChar = ['一', '二', '三', '四', '五'][dIdx];
+      const weekIdx = parts[0];
+      const tName = teacherChoices ? teacherChoices.getValue(true) : document.getElementById('tSelector').value;
+      const sched = (ALL_DATA && ALL_DATA.teacherSchedules && ALL_DATA.teacherSchedules[tName]) || {};
+      let items = [];
+      for (let p = 1; p <= 8; p++) { const c = sched[dayChar + p]; if (c && c.cls) items.push({ p: p, sub: c.sub, cls: c.cls }); }
+      if (!items.length) { box.className = 'small'; box.innerHTML = '<div class="text-muted py-2">您當天沒有排課（空堂）。</div>'; return; }
+      box.className = '';
+      
+      let html = '<div class="fw-bold small text-secondary mb-2">您當天共 ' + items.length + ' 節課，可勾選多節連續課或點「找代課」：</div>';
+      html += items.map(function (it, idx) {
+        const val = `${weekIdx}|${dIdx}|${it.p}|${it.cls}`;
+        return '<div class="d-flex align-items-center justify-content-between border rounded px-3 py-2 mb-2">'
+          + '<div class="form-check m-0 d-flex align-items-center">'
+          + '  <input class="form-check-input leave-course-check me-2" type="checkbox" value="' + val + '" id="leaveCheck' + idx + '">'
+          + '  <label class="form-check-label w-100 cursor-pointer" for="leaveCheck' + idx + '">'
+          + '    <b>第' + it.p + '節</b>　' + it.sub + '　<span class="text-muted">' + it.cls + '</span>'
+          + '  </label>'
+          + '</div>'
+          + '<button class="btn btn-sm btn-primary fw-bold" onclick="planFindSub(\'' + weekIdx + '\',' + dIdx + ',' + it.p + ',\'' + it.cls + '\')">找代課</button>'
+          + '</div>';
+      }).join('');
+      
+      // 🎯 批次媒合按鈕
+      html += '<div class="mt-3 text-end">'
+        + '  <button class="btn btn-warning btn-sm fw-bold w-100 py-2 shadow-sm" style="border-radius:8px;" onclick="planFindSubBatch()">'
+        + '    🔍 批次媒合已勾選課堂'
+        + '  </button>'
+        + '</div>';
+      box.innerHTML = html;
+    }
+    function planFindSub(weekIdx, dIdx, period, cls) {
+      try { bootstrap.Modal.getInstance(document.getElementById('leavePlannerModal')).hide(); } catch (e) {}
+      const timeKey = ['一', '二', '三', '四', '五'][dIdx] + period;
+      document.getElementById('weekSelector').value = weekIdx;
+      loadWeeklySchedule().then(function () {
+        const tName = teacherChoices ? teacherChoices.getValue(true) : document.getElementById('tSelector').value;
+        
+        // 🎯 單選重設 SELECTED_CELLS
+        SELECTED_CELLS = [{ el: null, timeKey, cls, teacher: tName, date: CURRENT_WEEK_DATES[dIdx], rawAttr: '' }];
+        CLICKED_DATA = SELECTED_CELLS[0];
+        
+        document.getElementById('refClassName').innerText = cls;
+        const tl = document.getElementById('targetTimeLabel'); if (tl) tl.innerText = '已選定：' + CLICKED_DATA.date + ' (' + timeKey + ')';
+        const hint = document.getElementById('step2-hint'); hint.className = 'top-instruction text-success d-block'; hint.innerText = '✅ 已選定：' + CLICKED_DATA.date + ' 第' + period + '節';
+        document.getElementById('swapWeekSelector').value = weekIdx;
+        document.getElementById('mode-swap').disabled = false; // 恢復調課按鈕
+        changeMatchMode('sub'); // 切到「找人代課」並自動帶出媒合名單（CLICKED_DATA 已設）
+        const ra = document.getElementById('resultArea'); if (ra) ra.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      });
+    }
+    // 🎯 預告請假多選處理
+    function planFindSubBatch() {
+      const checkboxes = document.querySelectorAll('.leave-course-check:checked');
+      if (checkboxes.length === 0) {
+        alert("⚠️ 請至少勾選一節課堂進行比對！");
+        return;
+      }
+      
+      try { bootstrap.Modal.getInstance(document.getElementById('leavePlannerModal')).hide(); } catch (e) {}
+      
+      const firstVal = checkboxes[0].value;
+      const parts = firstVal.split('|');
+      const weekIdx = parts[0];
+      const dIdx = parseInt(parts[1]);
+      
+      document.getElementById('weekSelector').value = weekIdx;
+      loadWeeklySchedule().then(function () {
+        const tName = teacherChoices ? teacherChoices.getValue(true) : document.getElementById('tSelector').value;
+        
+        SELECTED_CELLS = [];
+        checkboxes.forEach(cb => {
+          const p = cb.value.split('|');
+          const period = parseInt(p[2]);
+          const cls = p[3];
+          const timeKey = ['一', '二', '三', '四', '五'][dIdx] + period;
+          const date = CURRENT_WEEK_DATES[dIdx];
+          
+          SELECTED_CELLS.push({
+            el: null,
+            timeKey: timeKey,
+            cls: cls,
+            teacher: tName,
+            date: date,
+            rawAttr: ''
+          });
+        });
+        
+        // 排序 SELECTED_CELLS
+        SELECTED_CELLS.sort((a, b) => {
+          if (a.date !== b.date) return a.date.localeCompare(b.date);
+          const pA = parseInt(a.timeKey.replace(/[^\d]/g, ''));
+          const pB = parseInt(b.timeKey.replace(/[^\d]/g, ''));
+          return pA - pB;
+        });
+        
+        CLICKED_DATA = SELECTED_CELLS[0];
+        
+        // 🎯 多選時強制進入「找代課」模式，且停用「節次調課」按鈕
+        if (SELECTED_CELLS.length > 1) {
+          CURRENT_MATCH_MODE = 'sub';
+          document.getElementById('mode-sub').classList.add('active');
+          document.getElementById('mode-swap').classList.remove('active');
+          document.getElementById('mode-swap').disabled = true;
+          document.getElementById('swapWeekArea').className = "d-none";
+        } else {
+          document.getElementById('mode-swap').disabled = false;
+        }
+        
+        const uniqueCls = [...new Set(SELECTED_CELLS.map(c => c.cls))].join(" & ");
+        document.getElementById('refClassName').innerText = uniqueCls;
+        
+        const timeLabels = SELECTED_CELLS.map(c => `${c.date.slice(5)} (${c.timeKey})`).join(", ");
+        document.getElementById('targetTimeLabel').innerText = `已選定：${timeLabels}`;
+        
+        const hint = document.getElementById('step2-hint');
+        hint.className = 'top-instruction text-success d-block';
+        hint.innerText = `✅ 已選定 ${SELECTED_CELLS.length} 節課`;
+        
+        document.getElementById('swapWeekSelector').value = weekIdx;
+        changeMatchMode('sub'); // 切到「找人代課」並自動帶出媒合名單
+        const ra = document.getElementById('resultArea'); if (ra) ra.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      });
+    }
+
+    function changeMatchMode(mode) {
+      if (SELECTED_CELLS.length > 1 && mode === 'swap') {
+        alert("⚠️ 多選節次時僅支援「找人代課」模式，無法進行調課。");
+        return;
+      }
+      CURRENT_MATCH_MODE = mode;
+      document.getElementById('mode-sub').classList.toggle('active', mode === 'sub');
+      document.getElementById('mode-swap').classList.toggle('active', mode === 'swap');
+      const area = document.getElementById('swapWeekArea');
+      area.className = (mode === 'swap') ? "d-flex align-items-center bg-primary-subtle p-2 rounded" : "d-none";
+      if (CLICKED_DATA.timeKey) showSubstituteSuggestions();
+    }
+
+    function isCellAvailable(weekSched, timeK) {
+      let cell = weekSched[timeK];
+      if (!cell) return true;
+      if (cell.type === 'in') return false;
+      if (cell.type === 'sub_out' || cell.type === 'swap_out') return true;
+      return false;
+    }
+
+    function showSubstituteSuggestions() {
+      const listBody = document.getElementById('swapReferenceList'), tName = CLICKED_DATA.teacher, timeK = CLICKED_DATA.timeKey, cls = CLICKED_DATA.cls;
+      const curWIdx = parseInt(document.getElementById('weekSelector').value);
+      const tarWIdx = parseInt(CURRENT_MATCH_MODE === 'swap' ? document.getElementById('swapWeekSelector').value : curWIdx);
+      listBody.innerHTML = `<tr><td colspan="4" class="text-center p-3">媒合中...</td></tr>`;
+      try {
+        // 🎯 支援多選班級老師聯集
+        let sameClassTeachers = new Set();
+        SELECTED_CELLS.forEach(cell => {
+          let classBaseSched = ALL_DATA.classData[cell.cls]?.schedule || {};
+          for (let k in classBaseSched) {
+            let tRaw = classBaseSched[k].split('<br><small>')[1]?.replace('</small>', '') || "";
+            tRaw.split(/[&/]/).forEach(n => sameClassTeachers.add(n.trim()));
+          }
+        });
+        
+        const currentTeacherSubject = ALL_DATA.teacherSubjectMap[tName] || "";
+        
+        if (CURRENT_MATCH_MODE === 'sub') {
+          const monthPrefix = String(CLICKED_DATA.date || "").slice(0, 7);   // YYYY/MM
+
+          // 🎯 P1-4 公平輪替：本月每位老師「已被派代課」次數
+          const subCount = {};
+          (FULL_CHANGES.allSub || []).forEach(r => {
+            if (String(r[7] || "").slice(0, 7) !== monthPrefix) return;
+            if (r[10] === "不成立") return;
+            String(r[3] || "").split(/[&/]/).forEach(nm => { nm = nm.trim(); if (nm) subCount[nm] = (subCount[nm] || 0) + 1; });
+          });
+
+          // 🎯 候選人空堂比對 (多節皆須空堂)
+          let cand = [];
+          TEACHER_LIST.forEach(n => {
+            if (n === tName || n === "無固定教師" || n === "輪流") return;
+            
+            let isAllAvailable = true;
+            SELECTED_CELLS.forEach(cell => {
+              const cellWeekIdx = (cell.weekIdx !== undefined) ? cell.weekIdx : curWIdx;
+              const wk = simulateTeacherWeek(n, cellWeekIdx);
+              if (!isCellAvailable(wk, cell.timeKey)) {
+                isAllAvailable = false;
+              }
+            });
+            if (!isAllAvailable) return;
+
+            // 🎯 當天授課負荷：若選定節次跨多天，取平均負荷
+            let dayLoadSum = 0;
+            const uniqueDays = [...new Set(SELECTED_CELLS.map(c => {
+              const cellWeekIdx = (c.weekIdx !== undefined) ? c.weekIdx : curWIdx;
+              return cellWeekIdx + '|' + c.timeKey[0];
+            }))];
+            uniqueDays.forEach(dayStr => {
+              const [wIdx, dayChar] = dayStr.split('|');
+              const wk = simulateTeacherWeek(n, parseInt(wIdx));
+              for (let p = 1; p <= 8; p++) { if (!isCellAvailable(wk, dayChar + p)) dayLoadSum++; }
+            });
+            const dayLoad = uniqueDays.length > 0 ? (dayLoadSum / uniqueDays.length) : 0;
+
+            const subN = subCount[n] || 0;
+            let score = 0;
+            if (sameClassTeachers.has(n)) score += 3;                                                     // 同班
+            if (currentTeacherSubject && ALL_DATA.teacherSubjectMap[n] === currentTeacherSubject) score += 2; // 同科
+            score -= subN * 2;      // 公平輪替
+            score -= dayLoad * 0.5; // 避開滿堂
+            cand.push({ n, subN, dayLoad, score });
+          });
+          cand.sort((a, b) => (b.score - a.score) || (a.subN - b.subN) || (a.dayLoad - b.dayLoad));
+
+          const displayTime = SELECTED_CELLS.map(c => c.timeKey).join(",");
+          listBody.innerHTML = cand.map(c => {
+            let tags = "";
+            if (sameClassTeachers.has(c.n)) tags += `<span class="badge bg-info ms-1" style="font-size:9px;">同班</span>`;
+            if (currentTeacherSubject && ALL_DATA.teacherSubjectMap[c.n] === currentTeacherSubject) tags += `<span class="badge bg-warning text-dark ms-1" style="font-size:9px;">同科</span>`;
+            if (c.subN === 0) tags += `<span class="badge bg-success ms-1" style="font-size:9px;">本月未代</span>`;
+            const info = `本月已代 ${c.subN}　·　當天 ${c.dayLoad} 節`;
+            return `<tr class="align-middle"><td class="small">${displayTime}</td><td><span class="fw-bold text-primary">${c.n}</span>${tags}<br><span class="text-muted" style="font-size:10px;">${info}</span></td><td class="small text-muted">空堂</td><td class="text-end"><button class="btn btn-sm btn-primary py-0 text-nowrap" onclick="prepCompare('sub','${c.n}')">模擬</button></td></tr>`;
+          }).join('');
+        } else {
+          // 單選調課模式
+          let dynamicClassSched = simulateClassWeek(cls, tarWIdx);
+          let myTargetWeekSched = simulateTeacherWeek(tName, tarWIdx);
+          let resList = [];
+          for (let k in dynamicClassSched) {
+            let node = dynamicClassSched[k];
+            if (node && node.teacher && node.teacher !== tName && node.teacher !== "無固定教師" && node.teacher !== "輪流") {
+               if (isCellAvailable(simulateTeacherWeek(node.teacher, curWIdx), timeK) && isCellAvailable(myTargetWeekSched, k)) {
+                  resList.push({ name: node.teacher, sub: node.sub, time: k });
+               }
+            }
+          }
+          listBody.innerHTML = resList.map(r => 
+            `<tr><td class="small">${r.time}</td><td>${r.name}</td><td class="small text-muted">${r.sub}</td><td class="text-end"><button class="btn btn-sm btn-primary py-0 text-nowrap" onclick="prepCompare('swap','${r.name}','${r.time}','${r.sub}')">模擬</button></td></tr>`
+          ).join('');
+        }
+      } catch (e) { listBody.innerHTML = `<tr><td colspan="4" class="text-center text-danger p-3 small">計算錯誤</td></tr>`; }
+      if (listBody.innerHTML === "") listBody.innerHTML = `<tr><td colspan="4" class="p-3 text-center text-muted small">無可用對象</td></tr>`;
+    }
+
+    function prepCompare(mode, targetT, tarTime = "", tarSub = "") {
+      const curWIdx = parseInt(document.getElementById('weekSelector').value);
+      const tarWIdx = parseInt(CURRENT_MATCH_MODE === 'swap' ? document.getElementById('swapWeekSelector').value : curWIdx);
+      
+      // 🎯 生成批次申請資料 PENDING_DATA_LIST
+      PENDING_DATA_LIST = SELECTED_CELLS.map(cell => {
+        const cellWeekIdx = (cell.weekIdx !== undefined) ? cell.weekIdx : curWIdx;
+        const cellSched = simulateTeacherWeek(cell.teacher, cellWeekIdx);
+        const sub = cellSched[cell.timeKey]?.sub || "彈性學習";
+        return {
+          mode: mode,
+          leaveTeacher: cell.teacher,
+          subTeacher: targetT,
+          cls: cell.cls,
+          subject: sub,
+          date: cell.date,
+          timeKey: cell.timeKey,
+          note: ""
+        };
+      });
+      // 保持 PENDING_DATA 作為相容性參照 (例如 executeSubmit 會用到其 mode 和 leaveTeacher 等屬性)
+      PENDING_DATA = PENDING_DATA_LIST[0];
+
+      const feeSel = document.getElementById('adjFee'); feeSel.innerHTML = "";
+      if (mode === 'sub') {
+        feeSel.add(new Option("請選擇...", "", true, true));
+        feeSel.options[0].disabled = true;
+        const cats = (FEE_CATEGORIES && FEE_CATEGORIES.length) ? FEE_CATEGORIES
+          : [{ name: "公費代課" }, { name: "自費代課" }];
+        cats.forEach(c => {
+          const label = (c.rate ? `${c.name}（${c.rate}元/節）` : c.name);
+          feeSel.add(new Option(label, c.name));
+        });
+        document.getElementById('feeArea').style.display = 'block';
+      } else { feeSel.add(new Option("不用", "不用")); document.getElementById('feeArea').style.display = 'none'; }
+      
+      if (mode === 'swap') {
+        const dIdxB = ['一','二','三','四','五'].indexOf(tarTime[0]), dB = WEEK_LIST[tarWIdx].dates[dIdxB];
+        Object.assign(PENDING_DATA_LIST[0], { teacherA: CLICKED_DATA.teacher, teacherB: targetT, dateA: CLICKED_DATA.date, timeA: CLICKED_DATA.timeKey, subA: PENDING_DATA_LIST[0].subject, dateB: dB, timeB: tarTime, subB: tarSub });
+        PENDING_DATA = PENDING_DATA_LIST[0];
+        document.getElementById('adjDateBDisplay').value = `${WEEK_LIST[tarWIdx].label} (${dB})`;
+        document.getElementById('dateBArea').style.display = 'block';
+      } else { document.getElementById('dateBArea').style.display = 'none'; }
+      
+      const cleanNameA = CLICKED_DATA.teacher.split(/[&/]/).map(n => n.trim()).join(" & ");
+      const cleanNameB = targetT.split(/[&/]/).map(n => n.trim()).join(" & ");
+      document.getElementById('tAName').innerText = `👤 ${cleanNameA} (${WEEK_LIST[tarWIdx].label})`;
+      document.getElementById('tBName').innerText = `👤 ${cleanNameB} (${WEEK_LIST[curWIdx].label})`;
+      
+      // 🎯 多選課堂高亮與空堂模擬比對
+      const timeKeys = SELECTED_CELLS.map(c => c.timeKey);
+      const classes = SELECTED_CELLS.map(c => c.cls);
+      
+      document.getElementById('tAGridMini').innerHTML = generateComparisonMiniHtml(
+        simulateTeacherWeek(CLICKED_DATA.teacher, tarWIdx), 
+        timeKeys, 
+        mode === 'swap' ? tarTime : null, 
+        classes, 
+        WEEK_LIST[tarWIdx].dates
+      );
+      document.getElementById('tBGridMini').innerHTML = generateComparisonMiniHtml(
+        simulateTeacherWeek(targetT, curWIdx), 
+        mode === 'swap' ? timeKeys : timeKeys, 
+        mode === 'swap' ? CLICKED_DATA.timeKey : null, 
+        classes, 
+        WEEK_LIST[curWIdx].dates
+      );
+      
+      new bootstrap.Modal(document.getElementById('compareModal')).show();
+    }
+
+    function generateComparisonMiniHtml(s, oldT, newT, cls, hDates) {
+      let sc = JSON.parse(JSON.stringify(s)), h = `<tr class="day-header" style="height:35px; font-size:12px;"><th></th>`;
+      
+      const oldKeys = Array.isArray(oldT) ? oldT : [oldT];
+      oldKeys.forEach(k => { delete sc[k]; });
+      
+      if (newT) {
+        const newKeys = Array.isArray(newT) ? newT : [newT];
+        newKeys.forEach((nk, i) => {
+          const currentCls = Array.isArray(cls) ? cls[i] : cls;
+          sc[nk] = { cls: currentCls, isNew: true };
+        });
+      } else {
+        // 代課模式：在代課老師課表上將所有代課課堂黃底標示
+        oldKeys.forEach((ok, i) => {
+          const currentCls = Array.isArray(cls) ? cls[i] : cls;
+          sc[ok] = { cls: currentCls, isNew: true };
+        });
+      }
+
+      ['一','二','三','四','五'].forEach((d, i) => { h += `<th><span style="font-size:9px; font-weight:normal;">${hDates[i]?hDates[i].split('/').slice(1).join('/'):""}</span><br>${d}</th>`; });
+      for (let p = 1; p <= 8; p++) {
+        let rs = (p === 4) ? 'border-bottom: 2px solid #333 !important;' : '';
+        h += `<tr><td class="period-header" style="width:25px; font-size:11px; ${rs}">${p}</td>`;
+        ['一','二','三','四','五'].forEach(d => {
+          let k = d + p;
+          let it = sc[k], v = "", sty = "";
+          if (it) {
+            if (it.isNew) { v = it.cls || ""; sty = "background-color:#ffff00;border:2px solid #ffc107;font-weight:bold;color:#000;"; }
+            else if (it.type === 'sub_out' || it.type === 'swap_out') { v = '異動'; sty = "background-color:#e9ecef;color:#adb5bd;"; }
+            else { v = it.cls || ""; sty = "background-color:#e7f1ff;color:#0d6efd;"; }
+          }
+          h += `<td class="text-center align-middle border" style="${sty} font-size:11px; height:35px; ${rs}">${v}</td>`;
+        });
+        h += `</tr>`;
+      }
+      return h;
+    }
+
+    function executeSubmit() {
+      const reasonVal = document.getElementById('adjReason').value;
+      if (!reasonVal) {
+        alert("⚠️ 請選擇「原因 / 假別」後再提交！");
+        return;
+      }
+      
+      let feeVal = "";
+      if (PENDING_DATA.mode === 'sub') {
+        feeVal = document.getElementById('adjFee').value;
+        if (!feeVal) {
+          alert("⚠️ 請選擇「鐘點費」類別後再提交！");
+          return;
+        }
+      }
+      
+      const noteVal = document.getElementById('adjNote').value || ""; 
+      
+      // 同步設定到所有待送出的申請資料中
+      PENDING_DATA_LIST.forEach(p => {
+        p.reason = reasonVal;
+        if (p.mode === 'sub') {
+          p.subFee = feeVal;
+        }
+        p.note = noteVal;
+      });
+      
+      showLoading(true, `正在批次寫入 (${PENDING_DATA_LIST.length} 節課)...`);
+      
+      // 🎯 批次提交 Promise.all
+      const promises = PENDING_DATA_LIST.map(p => api("submit", [p]));
+      
+      Promise.all(promises).then(results => {
+        showLoading(false);
+        const failures = results.filter(r => !r.success);
+        if (failures.length === 0) {
+          bootstrap.Modal.getInstance(document.getElementById('compareModal')).hide();
+          const serials = results.map(r => r.serial).join(", ");
+          alert(`批次申請成功！共 ${results.length} 節課。\n單號：${serials}\n請受邀教師查看 Email 並確認。`);
+          
+          // 🎯 成功後重設選取狀態
+          SELECTED_CELLS = [];
+          CLICKED_DATA = {};
+          
+          loadWeeklySchedule();
+        } else {
+          const errors = failures.map(f => f.error).join("; ");
+          alert("部分申請失敗: " + errors);
+          loadWeeklySchedule();
+        }
+      }).catch(err => { showLoading(false); alert("失敗: " + err.message); });
+    }
+
+    function simulateClassWeek(clsName, weekIdx) {
+      let baseSched = ALL_DATA.classData[clsName]?.schedule || {};
+      let schedule = {};
+      const weekIdxInt = parseInt(weekIdx), weekNum = weekIdxInt + 1, weekDates = WEEK_LIST[weekIdxInt].dates, isEven = (weekNum % 2 === 0);
+      for (let k in baseSched) {
+        let parts = baseSched[k].split('<br><small>'), sub = parts[0], teacherRaw = parts[1] ? parts[1].replace('</small>', '') : "", teacher = teacherRaw.trim();
+        if (k.includes("8")) {
+          if (teacherRaw.includes("/")) { let tParts = teacherRaw.split("/"); teacher = isEven ? (tParts[1] || tParts[0]) : tParts[0]; }
+          if (sub.includes("/")) { let subParts = sub.split("/"); let targetSub = isEven ? (subParts[1] || subParts[0]) : subParts[0]; sub = targetSub.replace("單", "").replace("雙", ""); } 
+          else if (sub.includes("單") || sub.includes("雙")) { let regex = isEven ? /雙([^單雙\s/]+)/ : /單([^單雙\s/]+)/, match = sub.match(regex); sub = match ? match[1] : sub.replace(/[單雙]/g, ""); }
+        }
+        schedule[k] = { sub: sub.trim(), teacher: teacher.trim() };
+      }
+      // 🎯 空白日期隱藏（國小版：移除原高中「高三畢業動態隱藏」）
+      ['一','二','三','四','五'].forEach((d, i) => {
+        // 🎯 如果該天沒有日期，直接清空整天課表 (適用於所有班級)
+        if (!weekDates[i] || weekDates[i].trim() === "") {
+          for (let p = 1; p <= 8; p++) delete schedule[d + p];
+          return;
+        }
+      });
+      
+      for (let sN in ALL_DATA.elasticData.teacher) {
+        let tMap = ALL_DATA.elasticData.teacher[sN];
+        for (let tN in tMap) {
+          if (!tN || tN.length > 3 || tN.includes("無固定")) continue;
+          let entry = tMap[tN].find(it => String(it.w).replace(/[^\d]/g, "") == String(weekNum) && it.val.trim() == clsName.trim());
+          if (entry) schedule[entry.d + entry.p] = { sub: "彈性學習", teacher: tN };
+        }
+      }
+      const validStatus =["教師皆確認可出單", "可出單", "已出單"];
+      
+      // 🎯 修正：先處理調課，再處理代課
+      WEEKLY_CHANGES.allSwap.forEach(r => { 
+        if (r[5] === clsName && validStatus.includes(r[12])) { 
+          if (weekDates.includes(r[9])) schedule[r[10]] = { sub: r[8], teacher: r[2] }; 
+          if (weekDates.includes(r[6])) schedule[r[7]] = { sub: r[11], teacher: r[3] }; 
+        } 
+      });
+      
+      WEEKLY_CHANGES.allSub.forEach(r => { 
+        if (weekDates.includes(r[7]) && r[5] === clsName && validStatus.includes(r[10])) {
+          if (schedule[r[8]]) schedule[r[8]].teacher = r[3]; 
+        }
+      });
+      
+      return schedule;
+    }
+
+    function resetSwapReference() { document.getElementById('swapReferenceList').innerHTML = '<tr><td colspan="4" class="text-center p-5 text-muted">💡 請選取左側課表</td></tr>'; }
+    function showLoading(s, m) { document.getElementById('loadMsg').innerText = m; document.getElementById('loading').style.display = s ? 'flex' : 'none'; }
+    function navTeacher(d) { if (!teacherChoices) return; let curVal = teacherChoices.getValue(true); let idx = TEACHER_LIST.indexOf(curVal) + d; if (idx >= 0 && idx < TEACHER_LIST.length) { teacherChoices.setChoiceByValue(TEACHER_LIST[idx]); loadWeeklySchedule(); } }
+  </script>
+  <script>
+  (function(){
+    if(!('serviceWorker' in navigator)) return;
+    var APP_VERSION='2026.12.08-1';   // 與 sw.js 同步
+
+    // P0-1: 偵測 Scope 衝突的 Service Worker 並註銷自癒
+    var expectedScope = new URL('./', location.href).href;
+    navigator.serviceWorker.getRegistrations().then(function(regs){
+      var poisoned = false;
+      regs.forEach(function(r){
+        if(r.scope !== expectedScope && expectedScope.indexOf(r.scope) === 0) {
+          console.warn('[SW] 偵測到 Scope 衝突之 Service Worker 註冊，正在解除註冊自癒:', r.scope);
+          r.unregister();
+          poisoned = true;
+        }
+      });
+      if(poisoned) {
+        setTimeout(function(){ location.reload(); }, 300);
+      }
+    }).catch(function(){});
+
+    // P1-3: 判斷是否適合靜默無感更新
+    function isSafeToSilentUpdate() {
+      var loginOverlay = document.getElementById('loginOverlay');
+      if (loginOverlay && loginOverlay.style.display !== 'none') return false;
+      if (document.querySelector('.modal.show')) return false;
+      if (document.querySelector('.cell-selected')) return false;
+      var note = document.getElementById('adjNote');
+      if (note && note.value.trim() !== '') return false;
+      return true;
+    }
+
+    var SW_REG = null, UPDATING = false;
+
+    // 🔑 真正套用更新：在「點擊當下」才查 reg.waiting，確保等待中的新 SW 一定被 skip-waiting，一次到位
+    function applyUpdate() {
+      if (UPDATING) return; UPDATING = true;
+      if (SW_REG && SW_REG.waiting) {
+        SW_REG.waiting.postMessage({ type: 'SKIP_WAITING' });   // → activate → controllerchange → reload
+        setTimeout(function () { location.reload(); }, 1200);   // 保底：controllerchange 沒觸發也會重整
+      } else {
+        location.reload();
+      }
+    }
+
+    function triggerUpdate(d) {
+      if (isSafeToSilentUpdate()) {
+        // 靜默換版：設旗標，讓「重整後的新頁面」補跳已更新小提示
+        try { sessionStorage.setItem('sw_silent_updated', '1'); } catch(e) {}
+        applyUpdate();
+      } else {
+        showBar(d);
+      }
+    }
+
+    /* 🔔 新版通知 UI（主系統／手冊／對齊清單共用同一款）：白色卡片＋更新內容＋「稍後／立即更新」；手機放畫面上方避開底部按鈕與網址列 */
+    function swuCss(){ if(document.getElementById('sw-bar-css')) return; var s=document.createElement('style'); s.id='sw-bar-css'; s.textContent='#sw-update-bar,#sw-updated-toast{position:fixed;z-index:10000;left:24px;bottom:24px;box-sizing:border-box;background:#fff;color:#0f172a;border:1px solid #e2e8f0;border-radius:18px;box-shadow:0 2px 6px rgba(15,23,42,.06),0 24px 48px -16px rgba(30,64,175,.38);font:15px/1.5 system-ui,-apple-system,"Segoe UI","Microsoft JhengHei",sans-serif;animation:swuIn .35s cubic-bezier(.2,.8,.2,1) both;text-align:left}#sw-update-bar{width:min(420px,calc(100vw - 48px));display:grid;grid-template-columns:auto 1fr;gap:4px 14px;padding:16px 16px 14px 20px;overflow:hidden}#sw-update-bar::before{content:"";position:absolute;left:0;top:0;bottom:0;width:5px;background:linear-gradient(180deg,#3b82f6,#7c3aed)}#sw-update-bar .swu-ic{width:46px;height:46px;border-radius:13px;display:grid;place-items:center;font-size:23px;background:linear-gradient(135deg,#eff6ff,#f3e8ff)}#sw-update-bar .swu-txt{min-width:0;align-self:center}#sw-update-bar .swu-txt b{display:block;font-size:16.5px;font-weight:800;color:#0f172a}#sw-update-bar .swu-txt small{display:block;color:#64748b;font-size:13.5px;margin-top:2px;word-break:break-word}#sw-update-bar .swu-txt small i{font-style:normal;color:#94a3b8;white-space:nowrap}#sw-update-bar .swu-act{grid-column:1/-1;display:flex;justify-content:flex-end;gap:8px;margin-top:10px}#sw-update-bar .swu-act button{font:inherit;font-weight:700;border:none;border-radius:12px;padding:10px 18px;min-height:44px;cursor:pointer;white-space:nowrap;transition:filter .15s,transform .15s,background .15s}#sw-x{background:#f1f5f9;color:#475569}#sw-x:hover{background:#e2e8f0}#sw-go{background:linear-gradient(135deg,#3b82f6,#2563eb);color:#fff;box-shadow:0 3px 0 #1d4ed8;min-width:128px}#sw-go:hover{filter:brightness(1.06)}#sw-go:active{transform:translateY(2px);box-shadow:0 1px 0 #1d4ed8}#sw-go[disabled]{cursor:progress;filter:saturate(.8)}#sw-update-bar .swu-spin{display:inline-block;width:15px;height:15px;border:2px solid rgba(255,255,255,.45);border-top-color:#fff;border-radius:50%;animation:swuSpin .7s linear infinite;vertical-align:-2px;margin-right:7px}#sw-updated-toast{display:flex;align-items:center;gap:10px;padding:12px 18px 12px 14px;max-width:calc(100vw - 48px);font-weight:700;border-color:#bbf7d0}#sw-updated-toast .swu-ok{flex:none;width:28px;height:28px;border-radius:50%;background:#22c55e;color:#fff;display:grid;place-items:center;font-size:15px}#sw-updated-toast small{color:#64748b;font-weight:600}.swu-out{opacity:0!important;transform:translateY(14px)!important;transition:opacity .25s,transform .25s!important}@keyframes swuIn{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:none}}@keyframes swuInTop{from{opacity:0;transform:translateY(-16px)}to{opacity:1;transform:none}}@keyframes swuSpin{to{transform:rotate(360deg)}}@media (max-width:600px){#sw-update-bar,#sw-updated-toast{left:12px;right:12px;width:auto;max-width:none;bottom:auto;top:calc(env(safe-area-inset-top,0px) + 12px);animation-name:swuInTop}#sw-update-bar .swu-act button{flex:1}.swu-out{transform:translateY(-14px)!important}}@media (prefers-reduced-motion:reduce){#sw-update-bar,#sw-updated-toast{animation:none}}'; document.head.appendChild(s); }
+    function swuClose(el){ if(!el) return; el.classList.add('swu-out'); setTimeout(function(){ if(el.parentNode) el.remove(); },260); }
+    function swuNote(sm,ver,notes){ sm.textContent=(notes||'重新載入後就能使用最新功能')+'　'; if(ver){ var i=document.createElement('i'); i.textContent='v'+ver; sm.appendChild(i); } }
+    function swuBar(ver,notes,onGo,onLater){
+      swuCss(); var old=document.getElementById('sw-update-bar'); if(old) old.remove();
+      var b=document.createElement('div'); b.id='sw-update-bar'; b.setAttribute('role','status'); b.setAttribute('aria-live','polite');
+      b.innerHTML='<div class="swu-ic" aria-hidden="true">🚀</div><div class="swu-txt"><b>有新版本囉！</b><small></small></div><div class="swu-act"><button id="sw-x" type="button">稍後</button><button id="sw-go" type="button">立即更新</button></div>';
+      swuNote(b.querySelector('small'),ver,notes);
+      document.body.appendChild(b);
+      var go=b.querySelector('#sw-go'), later=b.querySelector('#sw-x');
+      go.onclick=function(){ go.disabled=true; later.disabled=true; go.innerHTML='<span class="swu-spin"></span>更新中…'; onGo(); };
+      later.onclick=function(){ if(onLater) onLater(); swuClose(b); };
+      return b;
+    }
+    function swuToast(ver){
+      swuCss(); var t=document.createElement('div'); t.id='sw-updated-toast'; t.setAttribute('role','status');
+      t.innerHTML='<span class="swu-ok" aria-hidden="true">✓</span><span>已更新到最新版 <small></small></span>';
+      t.querySelector('small').textContent='v'+ver; document.body.appendChild(t);
+      setTimeout(function(){ swuClose(t); },3000);
+    }
+
+    // 靜默更新完成後（新版頁面載入時）跳一個 3 秒非阻斷提示
+    try {
+      if(sessionStorage.getItem('sw_silent_updated')){
+        sessionStorage.removeItem('sw_silent_updated');
+        if(document.body) swuToast(APP_VERSION);
+        else window.addEventListener('DOMContentLoaded', function(){ swuToast(APP_VERSION); });
+      }
+    } catch(e) {}
+
+    // 顯示「有新版本」卡片；按「稍後」後同一版本這次開啟期間不再跳（換新版才會再提醒）
+    function showBar(d){
+      var ver = d && d.version || '';
+      var key = ver || 'sw';
+      try { if (sessionStorage.getItem('sw_bar_dismiss') === key) return; } catch(e) {}
+      if(document.getElementById('sw-update-bar')) return;
+      var b = swuBar(ver, d && d.notes, applyUpdate, function(){ try { sessionStorage.setItem('sw_bar_dismiss', key); } catch(e) {} });
+      if (!d) {   // 由 SW 事件觸發時還不知道更新內容 → 補查 version.json 填上
+        fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.json();}).then(function(v){
+          var sm = b.querySelector('.swu-txt small'); if (v && v.version && sm && b.parentNode) swuNote(sm, v.version, v.notes);
+        }).catch(function(){});
+      }
+    }
+    navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(function(reg){
+      SW_REG = reg;
+      if(reg.waiting && navigator.serviceWorker.controller) triggerUpdate();
+      reg.addEventListener('updatefound',function(){
+        var nw=reg.installing; if(!nw) return;
+        nw.addEventListener('statechange',function(){
+          if(nw.state==='installed' && navigator.serviceWorker.controller) triggerUpdate();
+        });
+      });
+      setInterval(function(){ reg.update().catch(function(){}); }, 60000);
+    }).catch(function(){});
+    navigator.serviceWorker.addEventListener('controllerchange',function(){
+      // P0-2: 使用 sessionStorage 旗標防止跨頁面重載循環
+      if (sessionStorage.getItem('sw_reloaded')) return;
+      sessionStorage.setItem('sw_reloaded', '1');
+      setTimeout(function(){ sessionStorage.removeItem('sw_reloaded'); }, 4000);
+      location.reload();
+    });
+    // 備胎：version.json 輪詢（SW 事件沒攔到也能提示）。偵測到新版時先叫 SW 抓更新，讓點擊時 reg.waiting 已就緒
+    function checkVer(){ fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.json();})
+      .then(function(d){ if(d&&d.version&&d.version!==APP_VERSION){ if(SW_REG) SW_REG.update().catch(function(){}); triggerUpdate(d); } }).catch(function(){}); }
+    ['focus','online','pageshow'].forEach(function(ev){ window.addEventListener(ev,checkVer); });
+    document.addEventListener('visibilitychange',function(){ if(document.visibilityState==='visible') checkVer(); });
+    setTimeout(checkVer,8000); setInterval(checkVer,180000);
+  })();
+
+  // --- ⚙️ 系統管理控制台與 PWA 安裝 JavaScript 實作 (P1-1, P1-2, P1-3) ---
+  var ADMIN_EMAIL_LIST = [];
+  var CURRENT_SETTLE_DATA = null;
+  var deferredPrompt = null;
+
+  // 1. PWA 安裝監聽與橫幅控制
+  window.addEventListener('beforeinstallprompt', function(e) {
+    e.preventDefault();
+    deferredPrompt = e;
+    const banner = document.getElementById('pwa-install-banner');
+    if (banner) banner.style.display = 'block';
+  });
+
+  async function triggerPwaInstall() {
+    if (!deferredPrompt) return;
+    deferredPrompt.prompt();
+    const choiceResult = await deferredPrompt.userChoice;
+    if (choiceResult.outcome === 'accepted') {
+      console.log('使用者安裝了 PWA');
+    }
+    deferredPrompt = null;
+    closePwaBanner();
+  }
+
+  function closePwaBanner() {
+    const banner = document.getElementById('pwa-install-banner');
+    if (banner) banner.style.display = 'none';
+  }
+
+  // 2. 開啟管理控制台
+  function openAdminConsole() {
+    var modal = new bootstrap.Modal(document.getElementById('adminConsoleModal'));
+    modal.show();
+    loadAdminEmailList();
+    initSettleMonths();
+    renderDashboard();
+  }
+
+  // ===== 📊 P1-B 管理儀表板（純前端，統計自 FULL_CHANGES）=====
+  var DASH_RANGE = 'month';
+  function setDashRange(r) {
+    DASH_RANGE = r;
+    document.getElementById('dashRangeMonth').className = 'btn ' + (r === 'month' ? 'btn-primary' : 'btn-outline-primary');
+    document.getElementById('dashRangeAll').className = 'btn ' + (r === 'all' ? 'btn-primary' : 'btn-outline-primary');
+    renderDashboard();
+  }
+  function dashBar(label, val, max, sub, color) {
+    var pct = max > 0 ? Math.round(val / max * 100) : 0;
+    return '<div class="dash-row"><div class="dash-row-t"><span>' + label + '</span><span class="dash-row-v">' + val + (sub || '') + '</span></div>'
+      + '<div class="dash-track"><div class="dash-fill" style="width:' + pct + '%;background:' + (color || 'var(--dash-accent)') + '"></div></div></div>';
+  }
+  function renderDashboard() {
+    var body = document.getElementById('dashBody');
+    if (!body) return;
+    if (!FULL_CHANGES || !FULL_CHANGES.allSub) { body.innerHTML = '<div class="text-muted text-center py-5">尚無資料</div>'; return; }
+    var monthPrefix = String(TODAY_STR || '').slice(0, 7);
+    var isMonth = DASH_RANGE === 'month';
+    document.getElementById('dashRangeLabel').textContent = isMonth ? ('統計區間：' + monthPrefix) : '統計區間：本學期全部紀錄';
+    var rateOf = {}; (FEE_CATEGORIES || []).forEach(function (c) { rateOf[c.name] = c.rate || 0; });
+
+    var subPeriods = 0, subFee = 0, subDocs = 0, swapCount = 0;
+    var byTeacher = {}, byGrade = {}, byCat = {}, byLeave = {};
+    (FULL_CHANGES.allSub || []).forEach(function (r) {
+      if (r[10] === '不成立') return;
+      if (isMonth && String(r[7] || '').slice(0, 7) !== monthPrefix) return;
+      var periods = (String(r[8] || '').match(/\d+/g) || ['1']).length;
+      subPeriods += periods; subDocs++;
+      subFee += (rateOf[String(r[9] || '').trim()] || 0) * periods;
+      String(r[3] || '').split(/[&/]/).forEach(function (n) { n = n.trim(); if (n) byTeacher[n] = (byTeacher[n] || 0) + periods; });
+      var g = String(r[5] || '').trim().charAt(0);
+      var gname = ({ '1': '一', '2': '二', '3': '三', '4': '四', '5': '五', '6': '六' })[g];
+      if (gname) byGrade[gname] = (byGrade[gname] || 0) + periods;
+      var cat = String(r[9] || '未分類').trim() || '未分類'; byCat[cat] = (byCat[cat] || 0) + periods;
+      String(r[2] || '').split(/[&/]/).forEach(function (n) { n = n.trim(); if (n) byLeave[n] = (byLeave[n] || 0) + periods; });
+    });
+    (FULL_CHANGES.allSwap || []).forEach(function (r) {
+      if (r[12] === '不成立') return;
+      if (isMonth && String(r[6] || '').slice(0, 7) !== monthPrefix) return;
+      swapCount++;
+    });
+
+    if (subDocs === 0 && swapCount === 0) {
+      body.innerHTML = '<div class="text-center text-muted py-5">📭 此區間尚無調代課紀錄。<br><span class="small">開始有代課後，這裡會顯示總量、鐘點費、各年級分布與代課公平度。</span></div>';
+      return;
+    }
+
+    // 摘要 tiles
+    var tiles = '<div class="dash-tiles">'
+      + '<div class="dash-tile"><div class="dt-n">' + subPeriods + '</div><div class="dt-l">代課節數</div></div>'
+      + '<div class="dash-tile"><div class="dt-n">$' + subFee.toLocaleString() + '</div><div class="dt-l">鐘點費預估</div></div>'
+      + '<div class="dash-tile"><div class="dt-n">' + subDocs + '</div><div class="dt-l">代課單數</div></div>'
+      + '<div class="dash-tile"><div class="dt-n">' + swapCount + '</div><div class="dt-l">調課次數</div></div>'
+      + '</div>';
+
+    // 代課公平度（被派節數排行）
+    var tArr = Object.keys(byTeacher).map(function (n) { return { n: n, v: byTeacher[n] }; }).sort(function (a, b) { return b.v - a.v; });
+    var tMax = tArr.length ? tArr[0].v : 0;
+    var fairHtml = tArr.length
+      ? tArr.slice(0, 12).map(function (t) { return dashBar(t.n, t.v, tMax, ' 節'); }).join('')
+      : '<div class="text-muted small">尚無代課</div>';
+    var fairNote = tArr.length > 1
+      ? '<div class="dash-note">最多 <b>' + tArr[0].n + '</b>（' + tArr[0].v + ' 節）· 最少 <b>' + tArr[tArr.length - 1].n + '</b>（' + tArr[tArr.length - 1].v + ' 節）——落差越大代表輪替越不平均。</div>'
+      : '';
+
+    // 各年級分布
+    var gOrder = ['一', '二', '三', '四', '五', '六'];
+    var gMax = Math.max.apply(null, gOrder.map(function (g) { return byGrade[g] || 0; }).concat([0]));
+    var gradeHtml = gOrder.map(function (g) { return dashBar(g + '年級', byGrade[g] || 0, gMax, ' 節', 'var(--dash-sim)'); }).join('');
+
+    // 鐘點類別分布
+    var cArr = Object.keys(byCat).map(function (c) { return { c: c, v: byCat[c] }; }).sort(function (a, b) { return b.v - a.v; });
+    var cMax = cArr.length ? cArr[0].v : 0;
+    var catHtml = cArr.length ? cArr.map(function (c) { return dashBar(c.c, c.v, cMax, ' 節', 'var(--dash-ok)'); }).join('') : '<div class="text-muted small">—</div>';
+
+    body.innerHTML = tiles
+      + '<div class="dash-grid">'
+      + '<div class="dash-card"><div class="dash-h">⚖️ 代課公平度（被派節數）</div>' + fairHtml + fairNote + '</div>'
+      + '<div class="dash-card"><div class="dash-h">🏫 各年級代課分布</div>' + gradeHtml + '</div>'
+      + '<div class="dash-card"><div class="dash-h">💰 鐘點類別分布</div>' + catHtml + '</div>'
+      + '</div>';
+  }
+
+  // 📥 P1-C 匯出完整代課公平度報表（全體老師，含被派 0 次者）
+  function exportFairnessCsv() {
+    if (!FULL_CHANGES || !FULL_CHANGES.allSub) { alert('尚無資料可匯出。'); return; }
+    var monthPrefix = String(TODAY_STR || '').slice(0, 7);
+    var isMonth = DASH_RANGE === 'month';
+    var rangeLbl = isMonth ? monthPrefix : '本學期累計';
+    var rateOf = {}; (FEE_CATEGORIES || []).forEach(function (c) { rateOf[c.name] = c.rate || 0; });
+    // 以全體教師為底（含 0 次），才看得出誰從沒被找過
+    var stat = {};
+    (TEACHER_LIST || []).forEach(function (n) { if (n && n !== '無固定教師' && n !== '輪流') stat[n] = { periods: 0, docs: 0, fee: 0, leave: 0 }; });
+    (FULL_CHANGES.allSub || []).forEach(function (r) {
+      if (r[10] === '不成立') return;
+      if (isMonth && String(r[7] || '').slice(0, 7) !== monthPrefix) return;
+      var p = (String(r[8] || '').match(/\d+/g) || ['1']).length;
+      String(r[3] || '').split(/[&/]/).forEach(function (n) { n = n.trim(); if (!n) return; stat[n] = stat[n] || { periods: 0, docs: 0, fee: 0, leave: 0 }; stat[n].periods += p; stat[n].docs++; stat[n].fee += (rateOf[String(r[9] || '').trim()] || 0) * p; });
+      String(r[2] || '').split(/[&/]/).forEach(function (n) { n = n.trim(); if (!n) return; stat[n] = stat[n] || { periods: 0, docs: 0, fee: 0, leave: 0 }; stat[n].leave += p; });
+    });
+    var rows = Object.keys(stat).map(function (n) { return [n, stat[n].periods, stat[n].docs, stat[n].fee, stat[n].leave]; })
+      .sort(function (a, b) { return b[1] - a[1] || a[0].localeCompare(b[0], 'zh-Hant'); });
+    var esc = function (v) { v = String(v); return /[",\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; };
+    var csv = '﻿代課公平度報表（' + rangeLbl + '）\n姓名,被派代課節數,被派代課單數,鐘點費預估,本人請假節數\n'
+      + rows.map(function (r) { return r.map(esc).join(','); }).join('\n') + '\n';
+    var blob = new Blob([csv], { type: 'text/csv;charset=utf-8' });
+    var a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = '石門調代課_公平度報表_' + (isMonth ? monthPrefix.replace('/', '-') : '本學期') + '.csv';
+    document.body.appendChild(a); a.click(); document.body.removeChild(a);
+    URL.revokeObjectURL(a.href);
+  }
+
+  // 3. 讀寫與渲染授權教師清單 (P1-1)
+  async function loadAdminEmailList() {
+    const tbody = document.getElementById('adminEmailTableBody');
+    tbody.innerHTML = '<tr><td colspan="4" class="text-center text-muted py-4"><div class="spinner-border spinner-border-sm text-primary me-2"></div>讀取名單中...</td></tr>';
+    try {
+      const res = await api("getEmailList");
+      ADMIN_EMAIL_LIST = res;
+      renderAdminEmailTable();
+    } catch (err) {
+      tbody.innerHTML = `<tr><td colspan="4" class="text-center text-danger py-4">載入失敗：${err.message}</td></tr>`;
+    }
+  }
+
+  function renderAdminEmailTable() {
+    const tbody = document.getElementById('adminEmailTableBody');
+    const alertEl = document.getElementById('emailCheckAlert');
+    
+    // 課表教師 Email 配對校核邏輯
+    if (TEACHER_LIST && TEACHER_LIST.length > 0 && ADMIN_EMAIL_LIST) {
+      const matchedNames = ADMIN_EMAIL_LIST.map(r => String(r[0] || "").trim());
+      const unmatched = TEACHER_LIST.filter(name => name && !matchedNames.includes(name.trim()));
+      
+      if (unmatched.length > 0) {
+        alertEl.style.display = 'block';
+        alertEl.innerHTML = `
+          <div class="alert alert-warning border-0 shadow-sm py-2 px-3 d-flex flex-column gap-2" style="border-radius:10px; font-size:13.5px; margin-bottom:0;">
+            <div class="fw-bold text-warning-emphasis">⚠️ 課表校核提示：發現目前有 <b>${unmatched.length}</b> 位課表教師尚未配對 Email 授權（無法登入）：</div>
+            <div class="d-flex flex-wrap gap-2 align-items-center">
+              ${unmatched.map(name => `<button class="btn btn-xs btn-light border py-1 px-2 fw-bold text-dark shadow-sm" style="font-size:12px; border-radius:15px; transition: all 0.2s;" onclick="fillTeacherForm('${name}')" title="點擊此教師一鍵填入上方表單">${name} ➕</button>`).join('')}
+            </div>
+          </div>
+        `;
+      } else {
+        alertEl.style.display = 'block';
+        alertEl.innerHTML = `
+          <div class="alert alert-success border-0 shadow-sm py-2 px-3 fw-bold text-success-emphasis" style="border-radius:10px; font-size:13.5px; margin-bottom:0;">
+            ✅ 課表校核成功：課表中所有教師皆已完成 Email 授權設定！
+          </div>
+        `;
+      }
+    } else {
+      alertEl.style.display = 'none';
+    }
+
+    if (!ADMIN_EMAIL_LIST || ADMIN_EMAIL_LIST.length === 0) {
+      tbody.innerHTML = '<tr><td colspan="4" class="text-center text-muted py-4">名單為空</td></tr>';
+      return;
+    }
+    let html = "";
+    ADMIN_EMAIL_LIST.forEach((r, idx) => {
+      const name = r[0];
+      const email = r[1];
+      const role = r[2];
+      html += `
+        <tr>
+          <td class="ps-3"><b>${name}</b></td>
+          <td><code>${email}</code></td>
+          <td><span class="badge ${role==='管理員'?'bg-danger':(role==='行政'?'bg-warning text-dark':'bg-secondary')}">${role}</span></td>
+          <td class="text-center">
+            <button onclick="simulateTeacher(${idx})" class="btn btn-xs btn-outline-secondary py-0 px-2" style="font-size:11px;" title="以此教師身分預覽登入畫面">🎭 模擬</button>
+            <button onclick="editUserPrompt(${idx})" class="btn btn-xs btn-outline-primary py-0 px-2" style="font-size:11px;">編輯</button>
+            <button onclick="deleteUser(${idx})" class="btn btn-xs btn-outline-danger py-0 px-2" style="font-size:11px;">刪除</button>
+          </td>
+        </tr>
+      `;
+    });
+    tbody.innerHTML = html;
+  }
+
+  // 點選未授權教師一鍵填入
+  window.fillTeacherForm = function(name) {
+    document.getElementById('adminUserName').value = name;
+    document.getElementById('adminUserEmail').value = '';
+    document.getElementById('adminUserEmail').focus();
+  };
+
+  async function addOrUpdateUser() {
+    const name = document.getElementById('adminUserName').value.trim();
+    const email = document.getElementById('adminUserEmail').value.trim().toLowerCase();
+    const role = document.getElementById('adminUserRole').value;
+    if (!name || !email) return;
+    
+    // 排他去重，實現覆寫/更新
+    const newList = ADMIN_EMAIL_LIST.filter(r => r[1].toLowerCase().trim() !== email);
+    newList.push([name, email, role]);
+    
+    showLoading(true, "儲存教師資料中...");
+    try {
+      await api("updateEmailList", [newList]);
+      showLoading(false);
+      document.getElementById('adminEmailForm').reset();
+      loadAdminEmailList();
+      alert("儲存成功！");
+    } catch (err) {
+      showLoading(false);
+      alert("儲存失敗：" + err.message);
+    }
+  }
+
+  async function deleteUser(idx) {
+    const name = ADMIN_EMAIL_LIST[idx][0];
+    if (!confirm(`確定要刪除「${name}」的系統授權嗎？`)) return;
+    
+    const email = ADMIN_EMAIL_LIST[idx][1].toLowerCase().trim();
+    const newList = ADMIN_EMAIL_LIST.filter(r => r[1].toLowerCase().trim() !== email);
+    
+    showLoading(true, "刪除教師資料中...");
+    try {
+      await api("updateEmailList", [newList]);
+      showLoading(false);
+      loadAdminEmailList();
+      alert("刪除成功！");
+    } catch (err) {
+      showLoading(false);
+      alert("刪除失敗：" + err.message);
+    }
+  }
+
+  function editUserPrompt(idx) {
+    const r = ADMIN_EMAIL_LIST[idx];
+    document.getElementById('adminUserName').value = r[0];
+    document.getElementById('adminUserEmail').value = r[1];
+    document.getElementById('adminUserRole').value = r[2];
+    document.getElementById('adminUserName').focus();
+  }
+
+  // 🎭 以指定教師身分預覽登入畫面（管理員專用）
+  async function simulateTeacher(idx) {
+    const r = ADMIN_EMAIL_LIST[idx];
+    const name = r[0], email = (r[1] || '').toLowerCase().trim();
+    try { bootstrap.Modal.getInstance(document.getElementById('adminConsoleModal')).hide(); } catch (e) {}
+    showLoading(true, `載入 ${name} 的登入畫面…`);
+    try {
+      const res = await api("initAs", [email]);
+      showLoading(false);
+      if (res.error) {
+        alert(`⚠️ 「${name}」用此帳號登入會被拒絕：\n\n${res.msg || res.error}\n\nEmail：${email}`);
+        return;
+      }
+      SIMULATING = true;
+      initSystem(res);
+      document.getElementById('simName').innerHTML = `${res.user.name}（${res.user.role}）`;
+      document.getElementById('simBanner').style.display = 'block';
+      window.scrollTo(0, 0);
+    } catch (err) {
+      showLoading(false);
+      alert('模擬失敗：' + err.message);
+    }
+  }
+
+  // ↩️ 退出模擬，還原管理員自己的畫面
+  function exitSimulation() {
+    document.getElementById('simBanner').style.display = 'none';
+    SIMULATING = false;
+    if (!REAL_INIT) { location.reload(); return; }
+    initSystem(REAL_INIT);
+    window.scrollTo(0, 0);
+  }
+
+  // ===== 📥 P1-1 課表 PDF 一鍵上傳解析（前端 pdf.js，與後端 ScheduleImport 同款邏輯）=====
+  var IMPORT_PARSED_CLASSES = null;
+  var IMPORT_PARSED_SUPPLEMENT = null;   // 本土語補充教師
+  var IMPORT_DAYS = ['一', '二', '三', '四', '五'];
+  var IMPORT_GRADE_NUM = { '一': 1, '二': 2, '三': 3, '四': 4, '五': 5, '六': 6 };
+
+  // 解析單頁 -> { className, code, homeroom, grade, cells:[{day,period,subject,teacher,room}] } 或 null
+  function parseImportPage(items, warn) {
+    var clean = items.map(function (it) {
+      return { s: (it.str || '').replace(/\s+/g, ''), x: +it.transform[4], y: +it.transform[5], w: +it.width };
+    }).filter(function (it) { return it.s !== ''; });
+
+    var titleStr = clean.filter(function (it) { return it.y > 700 && it.y < 730; })
+      .sort(function (a, b) { return a.x - b.x; }).map(function (i) { return i.s; }).join('');
+    var mCls = titleStr.match(/([一二三四五六])年(\d+)班/);
+    var mHr = titleStr.match(/導師[：:]\s*([^\s教]+?)教師/);
+    if (!mCls) { warn.push('無法解析班級標題：' + titleStr.slice(0, 20)); return null; }
+    var gradeCh = mCls[1], gradeNum = IMPORT_GRADE_NUM[gradeCh], classNo = parseInt(mCls[2], 10);
+    var code = '' + gradeNum + ('0' + classNo).slice(-2);
+    var className = gradeCh + '年' + classNo + '班';
+    var homeroom = mHr ? mHr[1] : '';
+
+    var dayHeaders = {};
+    clean.filter(function (it) { return /^星期[一二三四五]$/.test(it.s); }).forEach(function (it) { dayHeaders[it.s[2]] = it.x + it.w / 2; });
+    var dayCenters = IMPORT_DAYS.map(function (d) { return { d: d, c: dayHeaders[d] }; }).filter(function (o) { return o.c != null; });
+    if (dayCenters.length !== 5) warn.push(className + ' 星期表頭偵測=' + dayCenters.length);
+
+    var periodAnchors = {}, excludeAnchors = [];
+    clean.forEach(function (it) {
+      var m = it.s.match(/^第([一二三四五六七八])節$/);
+      if (m) periodAnchors['一二三四五六七八'.indexOf(m[1]) + 1] = it.y;
+      if (it.s === '晨間' || it.s === '午餐' || it.s === '午休') excludeAnchors.push(it.y);
+    });
+    var anchorList = Object.keys(periodAnchors).map(function (p) { return { p: +p, y: periodAnchors[p] }; });
+
+    var content = clean.filter(function (it) { return it.x >= 190 && it.y < 665 && it.y > 120; });
+    function nearestDay(cx) { var best = null, bd = 1e9; dayCenters.forEach(function (o) { var d = Math.abs(cx - o.c); if (d < bd) { bd = d; best = o.d; } }); return bd < 40 ? best : null; }
+    function nearestPeriod(y) {
+      var best = null, bd = 1e9, ed = 1e9;
+      anchorList.forEach(function (a) { var d = Math.abs(y - a.y); if (d < bd) { bd = d; best = a.p; } });
+      excludeAnchors.forEach(function (ey) { var d = Math.abs(y - ey); if (d < ed) ed = d; });
+      if (ed < bd) return null; return best;
+    }
+
+    var cellItems = {};
+    content.forEach(function (it) {
+      var day = nearestDay(it.x + it.w / 2), period = nearestPeriod(it.y);
+      if (!day || !period) return;
+      var k = day + '|' + period;
+      (cellItems[k] = cellItems[k] || []).push(it);
+    });
+
+    var cells = [];
+    Object.keys(cellItems).forEach(function (k) {
+      var parts = k.split('|'), day = parts[0], period = +parts[1];
+      var arr = cellItems[k].slice().sort(function (a, b) { return b.y - a.y || a.x - b.x; });
+      var lines = [];
+      arr.forEach(function (it) {
+        var glyphW = it.w / Math.max(1, Array.from(it.s).length);
+        var line = null;
+        for (var i = 0; i < lines.length; i++) { if (Math.abs(lines[i].y - it.y) <= 4) { line = lines[i]; break; } }
+        if (line) { line.items.push({ s: it.s, x: it.x, glyphW: glyphW }); line.y = (line.y + it.y) / 2; }
+        else lines.push({ y: it.y, items: [{ s: it.s, x: it.x, glyphW: glyphW }] });
+      });
+      lines.sort(function (a, b) { return b.y - a.y; });
+      lines.forEach(function (L) { L.items.sort(function (a, b) { return a.x - b.x; }); });
+      function isBig(L) { return L.items.some(function (i) { return i.glyphW >= 10; }); }
+      var subjLines = lines.filter(isBig), infoLines = lines.filter(function (L) { return !isBig(L); });
+      var subject = subjLines.map(function (L) { return L.items.map(function (i) { return i.s; }).join(''); }).join('');
+      var teacher = infoLines[0] ? infoLines[0].items.map(function (i) { return i.s; }).join('') : '';
+      var room = infoLines.slice(1).map(function (L) { return L.items.map(function (i) { return i.s; }).join(''); }).join(' ');
+      if (!subject) return;
+      cells.push({ day: day, period: period, subject: subject, teacher: teacher, room: room });
+    });
+    cells.sort(function (a, b) { return IMPORT_DAYS.indexOf(a.day) - IMPORT_DAYS.indexOf(b.day) || a.period - b.period; });
+    return { className: className, code: code, homeroom: homeroom, grade: gradeNum, cells: cells };
+  }
+
+  // 解析本土語「教師視角」單頁（台語/客語，班級為年級層級）-> { name, subject, cells:[{day,period,subject,cls}] } 或 null
+  function parseBentuPageImport(items, warn) {
+    var clean = items.map(function (it) { return { s: (it.str || '').replace(/\s+/g, ''), x: +it.transform[4], y: +it.transform[5], w: +it.width }; }).filter(function (it) { return it.s !== ''; });
+    var hdr = clean.find(function (it) { return it.s.indexOf('教師日課表') >= 0; });
+    if (!hdr) return null;
+    var name = clean.filter(function (it) { return Math.abs(it.y - hdr.y) <= 3 && it.x < hdr.x; })
+      .sort(function (a, b) { return a.x - b.x; }).map(function (i) { return i.s; }).join('').replace(/教師日課表.*/, '');
+    if (!name) { warn.push('本土語頁無法取得老師名'); return null; }
+
+    var dayHeaders = {};
+    clean.filter(function (it) { return /^星期[一二三四五]$/.test(it.s); }).forEach(function (it) { dayHeaders[it.s[2]] = it.x + it.w / 2; });
+    var dayCenters = IMPORT_DAYS.map(function (d) { return { d: d, c: dayHeaders[d] }; }).filter(function (o) { return o.c != null; });
+    var periodAnchors = {}, excludeAnchors = [];
+    clean.forEach(function (it) {
+      var m = it.s.match(/^第([一二三四五六七八])節$/);
+      if (m) periodAnchors['一二三四五六七八'.indexOf(m[1]) + 1] = it.y;
+      if (it.s === '晨間' || it.s === '午餐' || it.s === '午休') excludeAnchors.push(it.y);
+    });
+    var anchorList = Object.keys(periodAnchors).map(function (p) { return { p: +p, y: periodAnchors[p] }; });
+    var content = clean.filter(function (it) { return it.x >= 190 && it.y < 665 && it.y > 120; });
+    function nearestDay(cx) { var b = null, bd = 1e9; dayCenters.forEach(function (o) { var d = Math.abs(cx - o.c); if (d < bd) { bd = d; b = o.d; } }); return bd < 40 ? b : null; }
+    function nearestPeriod(y) { var b = null, bd = 1e9, ed = 1e9; anchorList.forEach(function (a) { var d = Math.abs(y - a.y); if (d < bd) { bd = d; b = a.p; } }); excludeAnchors.forEach(function (ey) { var d = Math.abs(y - ey); if (d < ed) ed = d; }); return ed < bd ? null : b; }
+
+    var cellItems = {};
+    content.forEach(function (it) { var day = nearestDay(it.x + it.w / 2), period = nearestPeriod(it.y); if (!day || !period) return; (cellItems[day + '|' + period] = cellItems[day + '|' + period] || []).push(it); });
+    var cells = [], subjCount = {};
+    Object.keys(cellItems).forEach(function (k) {
+      var parts = k.split('|'), day = parts[0], period = +parts[1];
+      var arr = cellItems[k].slice().sort(function (a, b) { return b.y - a.y || a.x - b.x; });
+      var lines = [];
+      arr.forEach(function (it) { var L = null; for (var i = 0; i < lines.length; i++) { if (Math.abs(lines[i].y - it.y) <= 4) { L = lines[i]; break; } } if (L) { L.items.push(it); L.y = (L.y + it.y) / 2; } else lines.push({ y: it.y, items: [it] }); });
+      lines.sort(function (a, b) { return b.y - a.y; });
+      var lineText = lines.map(function (L) { return L.items.sort(function (a, b) { return a.x - b.x; }).map(function (i) { return i.s; }).join(''); });
+      var subject = lineText[0] || '';
+      var rest = lineText.slice(1).join(' ');
+      var gm = rest.match(/(\d)年級/);
+      var cls = gm ? gm[1] + '年級' : '';
+      if (!subject) return;
+      subjCount[subject] = (subjCount[subject] || 0) + 1;
+      cells.push({ day: day, period: period, subject: subject, cls: cls });
+    });
+    cells.sort(function (a, b) { return IMPORT_DAYS.indexOf(a.day) - IMPORT_DAYS.indexOf(b.day) || a.period - b.period; });
+    var mainSubject = Object.keys(subjCount).sort(function (a, b) { return subjCount[b] - subjCount[a]; })[0] || '本土語';
+    return { name: name, subject: mainSubject, cells: cells };
+  }
+
+  function onImportFilesChosen() {
+    var f = document.getElementById('importPdfInput').files;
+    document.getElementById('btnParsePdf').disabled = !(f && f.length);
+    document.getElementById('btnConfirmImport').style.display = 'none';
+    document.getElementById('importPreviewArea').style.display = 'none';
+    IMPORT_PARSED_CLASSES = null;
+    IMPORT_PARSED_SUPPLEMENT = null;
+  }
+
+  async function parseImportPdfs() {
+    if (!window.pdfjsLib) { alert('PDF 解析元件尚未載入，請重新整理頁面再試。'); return; }
+    var files = Array.from(document.getElementById('importPdfInput').files || []);
+    if (!files.length) return;
+    var status = document.getElementById('importStatus');
+    var allClasses = [], allSupplement = [], allWarn = [];
+    status.innerHTML = '<span class="spinner-border spinner-border-sm text-primary me-2"></span>解析中…';
+    try {
+      for (var fi = 0; fi < files.length; fi++) {
+        var buf = await files[fi].arrayBuffer();
+        var doc = await pdfjsLib.getDocument({ data: buf }).promise;
+        for (var p = 1; p <= doc.numPages; p++) {
+          var page = await doc.getPage(p);
+          var tc = await page.getTextContent();
+          var w = [];
+          var cls = parseImportPage(tc.items, w);
+          if (cls) {
+            allClasses.push(cls);
+            allWarn.push.apply(allWarn, w.map(function (x) { return '[' + files[fi].name + '] ' + x; }));
+          } else {
+            // 非班級課表 → 試本土語教師視角；只收台語/客語/本土語，其餘（科任/行政）靜默略過
+            var bt = parseBentuPageImport(tc.items, []);
+            if (bt && /台語|客語|本土語/.test(bt.subject) && bt.cells.length) allSupplement.push(bt);
+          }
+        }
+      }
+    } catch (err) { status.innerHTML = '<span class="text-danger">解析失敗：' + err.message + '</span>'; return; }
+
+    if (!allClasses.length) { status.innerHTML = '<span class="text-danger">未解析到任何班級課表，請確認有上傳「各年級班級課表」PDF。</span>'; return; }
+    IMPORT_PARSED_CLASSES = allClasses;
+    IMPORT_PARSED_SUPPLEMENT = allSupplement;
+
+    // 後端預覽（只算不寫）取得權威統計與衝突
+    status.innerHTML = '<span class="spinner-border spinner-border-sm text-primary me-2"></span>驗證中…';
+    var stats;
+    try { stats = await api('previewSchedule', [allClasses, allSupplement]); }
+    catch (err) { status.innerHTML = '<span class="text-danger">預覽失敗：' + err.message + '</span>'; return; }
+
+    status.innerHTML = '解析完成，請確認下方統計無誤後再匯入。';
+    var codes = allClasses.map(function (c) { return c.code; }).sort();
+    var col = stats.collisions || [];
+    var html = '<div class="mb-2"><b>解析結果</b>：班級 <b>' + stats.classes + '</b>／排課資料庫 <b>' + stats.dbCells +
+      '</b> 筆／教師課表 <b>' + stats.teachers + '</b> 位／本土語跨班 <b>' + stats.btCells + '</b> 格</div>';
+    if (allSupplement.length) html += '<div class="mb-2">📌 另含 <b>' + allSupplement.length + '</b> 位本土語老師（' +
+      allSupplement.map(function (t) { return t.name + '·' + t.subject; }).join('、') + '）已併入教師課表</div>';
+    html += '<div class="mb-2">班級碼：<code style="font-size:11px;">' + codes.join('、') + '</code></div>';
+    html += '<div class="mb-2">排課衝突（同師同節不同班，本土語除外）：' +
+      (col.length ? '<span class="text-danger fw-bold">' + col.length + ' 筆</span><br><small class="text-danger">' + col.map(function (x) { return x; }).join('<br>') + '</small>' : '<span class="text-success fw-bold">無 ✅</span>') + '</div>';
+    // 🔍 新舊課表差異（哪些老師的課變了）
+    var df = stats.diff;
+    if (df && df.hasCurrent) {
+      html += '<hr class="my-2"><div class="fw-bold mb-1">🔍 與目前線上課表的差異</div>';
+      if (df.added.length) html += '<div class="mb-1 text-success">🆕 新增老師 <b>' + df.added.length + '</b>：' + df.added.join('、') + '</div>';
+      if (df.removed.length) html += '<div class="mb-1 text-danger">➖ 移除老師 <b>' + df.removed.length + '</b>：' + df.removed.join('、') + '</div>';
+      if (df.changed.length) {
+        html += '<div class="mb-1 text-primary">✏️ 課表有異動 <b>' + df.changed.length + '</b> 位：<small>' +
+          df.changed.map(function (t) { return t.name + '(＋' + t.added + ' －' + t.removed + ' ～' + t.changed + ')'; }).join('、') + '</small></div>';
+      }
+      html += '<div class="text-muted small">✅ 未變動 ' + df.unchanged + ' 位　（＋新增節 －移除節 ～更換課程/班級）</div>';
+      if (!df.added.length && !df.removed.length && !df.changed.length) html += '<div class="text-muted small">與目前課表完全相同，匯入不會有任何變動。</div>';
+    } else if (df) {
+      html += '<hr class="my-2"><div class="text-muted small">🔍 目前沒有既有課表可比對（首次匯入）。</div>';
+    }
+    var gap = stats.notInRoster || [];
+    if (gap.length) html += '<div class="alert alert-warning py-1 px-2 mt-2 mb-2 small">👤 有 <b>' + gap.length + '</b> 位老師有課、但<b>不在登入名單</b>：' +
+      gap.join('、') + '<br>這些老師登入會看不到課表，被選為代課也收不到邀請信。匯入後請到「🔑 教師 Email 授權名單」補上姓名與學校信箱（姓名要和課表一字不差）。</div>';
+    if (allWarn.length) html += '<div class="text-warning small">⚠️ 解析警告 ' + allWarn.length + ' 則：<br>' + allWarn.slice(0, 10).join('<br>') + '</div>';
+    if (col.length) html += '<div class="alert alert-danger py-1 px-2 mt-2 mb-0 small">有排課衝突，通常代表上傳了重複年級或非班級課表，建議重新確認後再匯入。</div>';
+    var pv = document.getElementById('importPreviewArea');
+    pv.innerHTML = html; pv.style.display = 'block';
+    document.getElementById('btnConfirmImport').style.display = 'inline-block';
+  }
+
+  async function confirmImportSchedule() {
+    if (!IMPORT_PARSED_CLASSES) return;
+    if (!confirm('確定要以解析結果【重建】排課資料庫與教師課表嗎？\n（舊表會先自動備份成「_備份_日期時間」分頁）')) return;
+    showLoading(true, '匯入課表中（含備份）…');
+    try {
+      var r = await api('importSchedule', [IMPORT_PARSED_CLASSES, IMPORT_PARSED_SUPPLEMENT || []]);
+      showLoading(false);
+      var msg = '✅ 匯入完成！\n\n班級 ' + r.classes + ' 班\n排課資料庫 ' + r.dbCells + ' 筆\n教師課表 ' + r.teachers +
+        ' 位' + (r.supplementTeachers ? '（含本土語 ' + r.supplementTeachers + ' 位）' : '') +
+        '\n本土語跨班 ' + r.btCells + '\n排課衝突 ' + (r.collisions.length ? r.collisions.length + ' 筆' : '無') +
+        ((r.notInRoster && r.notInRoster.length) ? '\n\n⚠️ 不在登入名單（請到「教師 Email 授權名單」補信箱）：' + r.notInRoster.join('、') : '') +
+        '\n\n已備份：' + (r.backups.length ? r.backups.join('、') : '（原無資料）') +
+        '\n\n即將重新整理載入最新課表。';
+      alert(msg);
+      location.reload();
+    } catch (err) {
+      showLoading(false);
+      alert('匯入失敗：' + err.message);
+    }
+  }
+
+  // 4. 鐘點月結算 (P1-2)
+  function initSettleMonths() {
+    const sel = document.getElementById('settleMonthSelect');
+    if (sel.options.length > 0) return;
+    
+    const curY = new Date().getFullYear();
+    for (let y = curY; y >= curY - 1; y--) {
+      for (let m = 12; m >= 1; m--) {
+        const mm = m < 10 ? "0" + m : m;
+        const optVal = `${y}/${mm}`;
+        sel.add(new Option(optVal + " 兼代課結算", optVal));
+      }
+    }
+  }
+
+  async function previewSettlement() {
+    const month = document.getElementById('settleMonthSelect').value;
+    const preview = document.getElementById('settlePreviewArea');
+    const empty = document.getElementById('settleEmptyArea');
+    const downloadBtn = document.getElementById('btnDownloadExcel');
+    
+    preview.style.display = 'none';
+    empty.style.display = 'block';
+    empty.innerHTML = '<div class="spinner-border spinner-border-sm text-primary me-2"></div>正在結算鐘點費中...';
+    downloadBtn.style.display = 'none';
+    
+    try {
+      const res = await api("getSettlementReport", [month]);
+      CURRENT_SETTLE_DATA = res;
+      
+      if (!res.records || res.records.length === 0) {
+        empty.innerHTML = `查無 ${month} 月份已確認的代課紀錄。`;
+        return;
+      }
+      
+      empty.style.display = 'none';
+      preview.style.display = 'block';
+      downloadBtn.style.display = 'inline-block';
+      
+      let html = `<h6>📅 <b>${res.label} 兼代課結算統計預覽</b></h6>`;
+      html += `<table class="table table-bordered table-sm mt-2" style="font-size:12.5px;">`;
+      html += `<thead class="table-light"><tr><th>代課教師</th><th>統計明細</th><th>合計節數</th><th>應領金額</th></tr></thead><tbody>`;
+      
+      let totalPeriods = 0, totalAmt = 0;
+      const teachers = Object.keys(res.byTeacher).sort();
+      teachers.forEach(t => {
+        const byCat = res.byTeacher[t];
+        const detail = Object.keys(byCat).map(cat => `${cat}×${byCat[cat]}`).join("、");
+        const periods = Object.keys(byCat).reduce((a, cat) => a + byCat[cat], 0);
+        const rateOf = (cat) => (res.rateMap[cat] != null ? res.rateMap[cat] : res.defRate);
+        const amt = Object.keys(byCat).reduce((a, cat) => a + byCat[cat] * rateOf(cat), 0);
+        totalPeriods += periods;
+        totalAmt += amt;
+        html += `<tr><td><b>${t}</b></td><td>${detail}</td><td>${periods}</td><td>${amt} 元</td></tr>`;
+      });
+      html += `<tr class="table-secondary"><td><b>合計</b></td><td></td><td><b>${totalPeriods}</b></td><td><b>${totalAmt} 元</b></td></tr>`;
+      html += `</tbody></table>`;
+      
+      const selfPayKeys = Object.keys(res.selfPaid);
+      if (selfPayKeys.length > 0) {
+        html += `<h6 class="mt-3">自費代課對帳（請假教師付費）</h6>`;
+        html += `<table class="table table-bordered table-sm" style="font-size:12.5px;">`;
+        html += `<thead class="table-light"><tr><th>付款教師 (請假)</th><th>收款教師 (代課)</th><th>代課節數</th><th>應付金額</th></tr></thead><tbody>`;
+        selfPayKeys.sort().forEach(k => {
+          const item = res.selfPaid[k];
+          html += `<tr><td>${item.leaveT}</td><td>${item.subT}</td><td>${item.count} 節</td><td>${item.amount} 元</td></tr>`;
+        });
+        html += `</tbody></table>`;
+      }
+      
+      preview.innerHTML = html;
+    } catch (err) {
+      empty.innerHTML = `<span class="text-danger">結算失敗：${err.message}</span>`;
+    }
+  }
+
+  function downloadSettlementExcel() {
+    if (!CURRENT_SETTLE_DATA) return;
+    const res = CURRENT_SETTLE_DATA;
+    
+    let excelHtml = `
+    <html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:x="urn:schemas-microsoft-com:office:excel" xmlns="http://www.w3.org/TR/REC-html40">
+    <head>
+      <meta http-equiv="content-type" content="application/vnd.ms-excel; charset=UTF-8">
+      <style>
+        table { border-collapse: collapse; }
+        td, th { border: 1px solid #000000; padding: 6px; font-family: ${EXPORT_CONFIG.fontFamily}; font-size: 11pt; }
+        th { background-color: #f2f2f2; font-weight: bold; text-align: center; }
+        .header-title { font-size: 16pt; font-weight: bold; text-align: center; height: 40px; }
+        .section-title { font-size: 12pt; font-weight: bold; background-color: #e2e8f0; height: 30px; }
+      </style>
+    </head>
+    <body>
+      <table>
+        <tr><td colspan="4" class="header-title">💰 兼代課鐘點費結算統計表（${res.label}）</td></tr>
+        <tr><td colspan="4" style="text-align:right;">結算時間：${new Date().toLocaleDateString()}</td></tr>
+        <tr><td></td></tr>
+        <tr><td colspan="4" class="section-title">【表一】代課教師鐘點統計</td></tr>
+        <tr>
+          <th>代課教師</th>
+          <th>各類別節數</th>
+          <th>合計節數</th>
+          <th>應領金額</th>
+        </tr>
+    `;
+    
+    let totalPeriods = 0, totalAmt = 0;
+    const teachers = Object.keys(res.byTeacher).sort();
+    teachers.forEach(t => {
+      const byCat = res.byTeacher[t];
+      const detail = Object.keys(byCat).map(cat => `${cat}×${byCat[cat]}`).join("、");
+      const periods = Object.keys(byCat).reduce((a, cat) => a + byCat[cat], 0);
+      const rateOf = (cat) => (res.rateMap[cat] != null ? res.rateMap[cat] : res.defRate);
+      const amt = Object.keys(byCat).reduce((a, cat) => a + byCat[cat] * rateOf(cat), 0);
+      totalPeriods += periods;
+      totalAmt += amt;
+      excelHtml += `
+        <tr>
+          <td style="text-align:center; font-weight:bold;">${t}</td>
+          <td>${detail}</td>
+          <td style="text-align:center;">${periods}</td>
+          <td style="text-align:right;">${amt}</td>
+        </tr>
+      `;
+    });
+    
+    excelHtml += `
+        <tr style="background-color: #f8fafc; font-weight:bold;">
+          <td style="text-align:center;">合計</td>
+          <td></td>
+          <td style="text-align:center;">${totalPeriods}</td>
+          <td style="text-align:right;">${totalAmt}</td>
+        </tr>
+        <tr><td></td></tr>
+    `;
+    
+    const selfPayKeys = Object.keys(res.selfPaid);
+    if (selfPayKeys.length > 0) {
+      excelHtml += `
+        <tr><td colspan="4" class="section-title">【表二】自費代課對帳（請假教師付費）</td></tr>
+        <tr>
+          <th>付款教師 (請假)</th>
+          <th>收款教師 (代課)</th>
+          <th>代課節數</th>
+          <th>應付金額</th>
+        </tr>
+      `;
+      selfPayKeys.sort().forEach(k => {
+        const item = res.selfPaid[k];
+        excelHtml += `
+          <tr>
+            <td style="text-align:center;">${item.leaveT}</td>
+            <td style="text-align:center;">${item.subT}</td>
+            <td style="text-align:center;">${item.count}</td>
+            <td style="text-align:right;">${item.amount}</td>
+          </tr>
+        `;
+      });
+    }
+    
+    excelHtml += `
+      </table>
+    </body>
+    </html>
+    `;
+    
+    const blob = new Blob(['\ufeff' + excelHtml], { type: 'application/vnd.ms-excel;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `兼代課鐘點費結算_${res.label.replace('/', '')}.xls`;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+  }
+  </script>
+  <script>
+  // 💬 登入頁「聯絡阿凱老師」面板開關（點外面或按 Esc 關閉）
+  function toggleContactPanel(force) {
+    var dock = document.getElementById('contactDock');
+    if (!dock) return;
+    var open = typeof force === 'boolean' ? force : !dock.classList.contains('open');
+    dock.classList.toggle('open', open);
+    document.getElementById('contactFab').setAttribute('aria-expanded', open ? 'true' : 'false');
+    document.getElementById('contactPanel').setAttribute('aria-hidden', open ? 'false' : 'true');
+  }
+  document.addEventListener('click', function (e) {
+    var dock = document.getElementById('contactDock');
+    if (dock && dock.classList.contains('open') && !dock.contains(e.target)) toggleContactPanel(false);
+  });
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape') toggleContactPanel(false); });
+  </script>
+</body>
+</html>
